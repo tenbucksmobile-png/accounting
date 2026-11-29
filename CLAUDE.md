@@ -25,7 +25,7 @@ This is a **completely separate project from fizzog-mobile**. No shared code, no
 npm install
 npm run dev           # localhost:3000 — needs SITE_PASSWORD, COOKIE_SECRET and SUPABASE_SERVICE_ROLE_KEY in .env.local
 npm run build         # production build + type check (no separate lint/test step)
-vercel --prod --yes   # deploy to production
+vercel --prod --yes   # deploy to production — the ONLY way production updates (see Deployment)
 ```
 
 There is no ESLint config and no test suite. `npm run build` is the only correctness gate.
@@ -82,6 +82,8 @@ onValueChange={(v: string | null) => setState(v ?? 'fallback')}
 - `src/lib/supabase/admin.ts` — `adminClient()`; service role, throws if imported in the browser. Env: `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) + `SUPABASE_SERVICE_ROLE_KEY` (**never** prefix it `NEXT_PUBLIC_`).
 - `src/lib/supabase/server.ts` — `createClient()` for server components; calls `connection()` so financial pages always render per request (never prerendered at build).
 - `src/app/actions.ts` — **all writes** (and the few client-side reads) as server actions. Each checks the session cookie (`assertAuthed` in `src/lib/auth.ts`), validates input, and returns `{ ok, data } | { ok: false, error }`. Add a specific, validated action for each new kind of write — never a generic "run this query" action.
+
+**Verifying data from the command line:** the anon key is refused (`42501 permission denied`) since migration 009 — use `SUPABASE_SERVICE_ROLE_KEY` from `.env.local` against the REST API, and never print it.
 
 Pages are async server components that read via `createClient()` and pass props down. Dialogs and forms live in `'use client'` files beside the page and call the server actions, then `router.refresh()`.
 
@@ -161,7 +163,8 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 - **GitHub**: https://github.com/tenbucksmobile-png/accounting — **public**
 - **Vercel project**: tenbucksmobile-8550s-projects/tenbucks-accounting (deploy with the tenbucksmobile Vercel account)
 - Env vars in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive), `SITE_PASSWORD`, `COOKIE_SECRET`. `NEXT_PUBLIC_SUPABASE_ANON_KEY` is no longer used.
-- `git push origin master` auto-deploys via the Vercel GitHub integration
+- **The Vercel ↔ GitHub integration is disconnected** (found Nov 2026: production was a 180-day-old build despite pushes). `git push` only saves code; deploy with `vercel --prod --yes` while logged in to the **tenbucksmobile** Vercel account (`vercel whoami` → `tenbucksmobile-8550`). Reconnect under Vercel → Settings → Git to restore auto-deploy.
+- After deploying, check `/dashboard` and `/dashboard/loan` return `307 → /login` when signed out.
 - `statements/` (bank statements, expense-claim data) is git-ignored — never commit it
 
 ---
@@ -176,4 +179,6 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 | Wealth Builder — Loan to Marius tab (simple interest, actual/365, repayments → interest first; `src/lib/loans.ts`, migration 008) | ✅ Done |
 | Wealth Builder — Crypto tab | Needs current Binance holdings |
 | Wealth Builder — EasyEquities tab | Waiting for EasyEquities to come back online |
+| Security: server-only data access, RLS deny-all for anon (migration 009) | ✅ Done |
+| IRP6 2026/27: P1 (due 31 Aug 2026, overdue) and P2 (due 28 Feb 2027) — nil returns, submitted by the director on eFiling | Pending |
 | SARS year-end pack (AFS, tax computation, director's resolution) | Before Feb 2028 ITR14 deadline |
