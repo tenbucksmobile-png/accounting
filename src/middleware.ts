@@ -28,6 +28,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Fail closed: with no secrets configured the expected token would be a
+  // publicly computable HMAC of empty strings, so never accept any cookie.
+  if (!process.env.SITE_PASSWORD || !process.env.COOKIE_SECRET) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
   const cookie = request.cookies.get(COOKIE_NAME);
   if (!cookie?.value) {
     return NextResponse.redirect(new URL('/login', request.url));
