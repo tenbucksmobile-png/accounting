@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Month-End Close — April 2026 — tenbucks-mobile</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -33,6 +34,11 @@
   .closing-table th:nth-child(3), .closing-table th:nth-child(4) { text-align: right; }
   .closing-table td { padding: 8px 12px; border-bottom: 1px solid #ebebeb; }
   .closing-table td:nth-child(3), .closing-table td:nth-child(4) { text-align: right; }
+  .quarter-box { background: #1a1a1a; color: #fff; border-radius: 6px; padding: 20px 24px; margin-bottom: 28px; }
+  .quarter-box .q-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #888; margin-bottom: 12px; }
+  .quarter-box .q-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; color: #ccc; border-bottom: 1px solid #333; }
+  .quarter-box .q-row.total { color: #fff; font-weight: 700; font-size: 15px; border-top: 1px solid #555; border-bottom: none; margin-top: 6px; padding-top: 10px; }
+  .quarter-box .q-row.cit { color: #fbbf24; font-size: 12px; border-bottom: none; margin-top: 2px; }
   .sig-section { margin-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
   .sig-block { padding-top: 32px; border-top: 1px solid #1a1a1a; }
   .sig-label { font-size: 11px; color: #888; }
@@ -40,6 +46,17 @@
   .badge { display: inline-block; background: #dcfce7; color: #166534; border: 1px solid #86efac; border-radius: 4px; font-size: 10px; font-weight: 700; padding: 2px 8px; margin-left: 8px; vertical-align: middle; text-transform: uppercase; }
   .ifrs-note { margin-top: 32px; padding: 12px 16px; background: #f8fafc; border-left: 3px solid #94a3b8; font-size: 11px; color: #64748b; line-height: 1.6; }
   @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .page { padding: 36px; max-width: 100%; } }
+
+  .loss { color: #991b1b; font-weight: 700; }
+  .badge.restated { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .equity-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 6px; padding: 16px 20px; margin-bottom: 28px; }
+  .equity-box .s-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+  .equity-box .s-row.total { font-weight: 700; border-top: 1px solid #93c5fd; margin-top: 8px; padding-top: 8px; color: #1e40af; }
+  .loss-box { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 16px 20px; margin-bottom: 28px; }
+  .loss-box .s-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+  .loss-box .s-row.total { font-weight: 700; font-size: 15px; border-top: 1px solid #fca5a5; margin-top: 8px; padding-top: 8px; color: #991b1b; }
+  .restate-note { margin-bottom: 28px; padding: 12px 16px; background: #fffbeb; border-left: 3px solid #f59e0b; font-size: 12px; color: #78350f; line-height: 1.6; }
+  .num { text-align: right; }
 </style>
 </head>
 <body>
@@ -49,42 +66,47 @@
     <div>
       <div class="company-name">tenbucks-mobile (Pty) Ltd</div>
       <div class="company-sub">Management Accounts — Internal Use Only</div>
+      <div class="company-sub">FNB Gold Business 63201256533 · Statement 2 (31 March – 30 April 2026)</div>
     </div>
     <div class="doc-label">
-      <h1>Month-End Close <span class="badge">IFRS</span></h1>
+      <h1>Month-End Close <span class="badge">IFRS</span> <span class="badge restated">Restated</span></h1>
       <div class="period">April 2026</div>
       <div class="ref">Period ended 30 April 2026 &nbsp;·&nbsp; Ref: CLOSE-2026-04</div>
     </div>
   </div>
 
+  <div class="restate-note"><strong>Restated 29 November 2026.</strong> This statement replaces the original April 2026 close.
+    The R9,800 monthly payments were originally recorded as Indaba Cares license fee revenue (INV-2026-002).
+    They are owner capital contributions, not revenue; the bank narratives (&ldquo;Licensefee_Ic&rdquo;, &ldquo;Rental&rdquo;) are incorrect.
+    The invoice is cancelled and no revenue, debtor or CIT provision arises.</div>
   <div class="section">
     <div class="section-title">Income Statement — Month ended 30 April 2026</div>
     <table>
       <thead><tr><th>Account</th><th>Reference</th><th style="text-align:right">Amount (ZAR)</th></tr></thead>
       <tbody>
         <tr><td colspan="3" style="font-weight:600;color:#888;font-size:11px;padding-top:10px;">REVENUE</td></tr>
-        <tr>
-          <td>Indaba Cares App — Monthly License Fee</td>
-          <td style="color:#888;font-size:12px;">INV-2026-002</td>
-          <td>9,800.00</td>
-        </tr>
-        <tr class="subtotal-row"><td colspan="2">Total Revenue</td><td>9,800.00</td></tr>
+        <tr><td>Revenue</td><td style="color:#888;font-size:12px;">—</td><td>0.00</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Total Revenue</td><td>0.00</td></tr>
         <tr><td colspan="3" style="font-weight:600;color:#888;font-size:11px;padding-top:10px;">EXPENSES</td></tr>
-        <tr>
-          <td>Bank Service Fees</td>
-          <td style="color:#888;font-size:12px;">BF-2026-04</td>
-          <td class="expense-val">(49.00)</td>
-        </tr>
+        <tr><td>Bank service fees</td><td style="color:#888;font-size:12px;">BF-2026-04</td><td class="expense-val">(49.00)</td></tr>
         <tr class="subtotal-row"><td colspan="2">Total Expenses</td><td class="expense-val">(49.00)</td></tr>
-        <tr class="total-row"><td colspan="2">Net Profit before tax</td><td class="profit">9,751.00</td></tr>
+        <tr class="total-row"><td colspan="2">Net Loss before tax</td><td class="loss">(49.00)</td></tr>
       </tbody>
     </table>
   </div>
 
-  <div class="summary-box">
-    <div class="s-row"><span>Revenue</span><span>R 9,800.00</span></div>
-    <div class="s-row exp"><span>Bank fees</span><span>(R 49.00)</span></div>
-    <div class="s-row total"><span>Net Profit → Retained Earnings</span><span>R 9,751.00</span></div>
+  <div class="loss-box">
+    <div class="s-row"><span>Revenue</span><span>R 0.00</span></div>
+    <div class="s-row"><span>Total expenses</span><span>(R 49.00)</span></div>
+    <div class="s-row total"><span>Net Loss → Retained Earnings</span><span>(R 49.00)</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Equity Received — Statement of Changes in Equity (not income)</div>
+    <div class="equity-box">
+      <div class="s-row"><span>02 Apr · Contribution 1 — deposit R5,000 + R4,800 <span style="color:#888;font-size:11px;">EQ-2026-01</span></span><span>R 9,800.00</span></div><div class="s-row"><span>25 Apr · Contribution 2 — part 1 of 2 <span style="color:#888;font-size:11px;">EQ-2026-02A</span></span><span>R 5,000.00</span></div>
+      <div class="s-row total"><span>Equity received this month</span><span>R 14,800.00</span></div>
+    </div>
   </div>
 
   <div class="section">
@@ -92,43 +114,61 @@
     <table class="closing-table">
       <thead><tr><th>Account</th><th>Type</th><th>Debit (ZAR)</th><th>Credit (ZAR)</th></tr></thead>
       <tbody>
-        <tr>
-          <td>License Fee Income</td>
-          <td style="color:#888;font-size:11px;">Income</td>
-          <td>9,800.00</td><td>—</td>
-        </tr>
-        <tr>
-          <td>Bank Charges Expense</td>
-          <td style="color:#888;font-size:11px;">Expense</td>
-          <td>—</td><td>49.00</td>
-        </tr>
-        <tr>
-          <td>Retained Earnings / Accumulated Profit</td>
-          <td style="color:#888;font-size:11px;">Equity</td>
-          <td>—</td><td>9,751.00</td>
-        </tr>
-        <tr style="font-weight:600;background:#f9f9f9;">
-          <td colspan="2">Totals</td><td>9,800.00</td><td>9,800.00</td>
-        </tr>
+        <tr><td>3100 Retained Earnings</td><td style="color:#888;font-size:11px;">Equity</td><td>49.00</td><td>—</td></tr>
+        <tr><td>5000 Bank Charges</td><td style="color:#888;font-size:11px;">Expense</td><td>—</td><td>49.00</td></tr>
+        <tr style="font-weight:600;background:#f9f9f9;"><td colspan="2">Totals</td><td>49.00</td><td>49.00</td></tr>
       </tbody>
     </table>
-    <p style="font-size:11px;color:#888;margin-top:8px;">Closing entry zeroes income and expense accounts. Net profit of R9,751.00 transferred to equity.</p>
+    <p style="font-size:11px;color:#888;margin-top:8px;">Closing entry zeroes the expense accounts. Net loss of R49.00 transferred to Retained Earnings.</p>
   </div>
 
   <div class="section">
-    <div class="section-title">Cumulative Position — Tax Year to Date (1 March – 30 April 2026)</div>
+    <div class="section-title">Bank Reconciliation — FNB 63201256533</div>
     <table>
-      <thead><tr><th>Month</th><th style="text-align:right">Revenue</th><th style="text-align:right">Expenses</th><th style="text-align:right">Net Profit</th></tr></thead>
       <tbody>
-        <tr><td>March 2026</td><td style="text-align:right">9,800.00</td><td style="text-align:right;color:#991b1b;">29.39</td><td class="profit" style="text-align:right">9,770.61</td></tr>
-        <tr><td>April 2026</td><td style="text-align:right">9,800.00</td><td style="text-align:right;color:#991b1b;">49.00</td><td class="profit" style="text-align:right">9,751.00</td></tr>
-        <tr class="total-row"><td>YTD Total</td><td style="text-align:right">19,600.00</td><td style="text-align:right;color:#991b1b;">78.39</td><td class="profit" style="text-align:right">19,521.61</td></tr>
+        <tr><td colspan="2">Opening balance per FNB statement</td><td>20.61</td></tr>
+        <tr><td colspan="2">Add: owner equity received</td><td>14,800.00</td></tr>
+        <tr><td colspan="2">Less: bank service fees</td><td>(49.00)</td></tr>
+        <tr class="total-row"><td colspan="2">Closing balance per ledger (1000) = FNB statement</td><td>14,771.61</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Statement of Financial Position — 30 April 2026</div>
+    <table>
+      <tbody>
+        <tr><td colspan="3" style="font-weight:600;color:#888;font-size:11px;">ASSETS</td></tr>
+        <tr><td colspan="2">Bank — Current Account</td><td>14,771.61</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Total Assets</td><td>14,771.61</td></tr>
+        <tr><td colspan="3" style="font-weight:600;color:#888;font-size:11px;padding-top:10px;">LIABILITIES</td></tr>
+        <tr><td colspan="2">Liabilities</td><td>—</td></tr>
+        <tr><td colspan="3" style="font-weight:600;color:#888;font-size:11px;padding-top:10px;">EQUITY</td></tr>
+        <tr><td colspan="2">Share Capital</td><td>50.00</td></tr>
+        <tr><td colspan="2">Owner Capital Contributions</td><td>14,800.00</td></tr>
+        <tr><td colspan="2">Retained Earnings (accumulated loss)</td><td class="expense-val">(78.39)</td></tr>
+        <tr class="subtotal-row"><td colspan="2">Total Equity</td><td>14,771.61</td></tr>
+        <tr class="total-row"><td colspan="2">Total Liabilities &amp; Equity</td><td>14,771.61</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Monthly Breakdown — Tax Year to Date (1 March – 30 April 2026)</div>
+    <table>
+      <thead><tr><th>Month</th><th style="text-align:right">Equity received</th><th style="text-align:right">Expenses</th><th style="text-align:right">Net Loss</th></tr></thead>
+      <tbody>
+        <tr><td>March 2026</td><td class="num">50.00</td><td class="num" style="color:#991b1b;">29.39</td><td class="num loss">(29.39)</td></tr>
+        <tr><td>April 2026</td><td class="num">14,800.00</td><td class="num" style="color:#991b1b;">49.00</td><td class="num loss">(49.00)</td></tr>
+        <tr class="total-row"><td>Year to date</td><td class="num">14,850.00</td><td class="num" style="color:#991b1b;">78.39</td><td class="num loss">(78.39)</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="ifrs-note">
-    <strong>IFRS basis:</strong> Revenue recognised straight-line over service period per IFRS 15. Bank charges expensed as incurred per IAS 1 accrual basis. Closing entries per IAS 1.106(d).
+    <strong>IFRS basis:</strong> No revenue recognised (IFRS 15) — owner payments are capital contributions recorded directly in equity (IAS 1.106, IAS 32), not income.
+    Expenses recognised in the period incurred. Closing entries per IAS 1.106(d).
+    No current tax: the company has an assessed loss of R78.39 for the 2027 tax year to date (IAS 12). Company is not VAT-registered; costs shown VAT-inclusive.
   </div>
 
   <div class="sig-section">

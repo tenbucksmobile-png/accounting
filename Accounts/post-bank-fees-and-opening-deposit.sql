@@ -1,3 +1,6 @@
+-- ⚠ SUPERSEDED 29 Nov 2026 — DO NOT RUN.
+-- The R9,800 payments were wrongly booked as revenue. Use post-restated-mar-oct-2026.sql instead.
+
 -- tenbucks-mobile (Pty) Ltd
 -- Bank account opening deposit + bank fees (March, April, May 2026)
 -- Run BEFORE the closing entries SQL

@@ -1,3 +1,6 @@
+-- ⚠ SUPERSEDED 29 Nov 2026 — DO NOT RUN.
+-- The R9,800 payments were wrongly booked as revenue. Use post-restated-mar-oct-2026.sql instead.
+
 -- Indaba Cares App — License Fee journal entries
 -- tenbucks-mobile (Pty) Ltd | March, April, May 2026 | R9,800 each
 -- Run in Supabase SQL Editor

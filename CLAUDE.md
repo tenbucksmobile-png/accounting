@@ -51,12 +51,11 @@ supabase/migrations/004_trust_phase5.sql
 supabase/migrations/005_structure_correction.sql   ← run this to apply the corrected ownership structure
 ```
 
-Run accounting SQL scripts in **Supabase SQL Editor** in this order:
+Run the accounting SQL script in **Supabase SQL Editor** (it replaces all earlier posting scripts):
 ```
-Accounts/post-journal-entries-indaba-cares.sql
-Accounts/post-bank-fees-and-opening-deposit.sql
-Accounts/post-consulting-fee-and-monthly-close.sql
+Accounts/post-restated-mar-oct-2026.sql   ← full restatement, 13 Mar – 31 Oct 2026, reconciles to FNB R50,759.26
 ```
+**Accounting treatment (owner decision, 29 Nov 2026):** every R9,800 payment into tenbucks-mobile is an **owner capital contribution (3010)**, not revenue — regardless of the bank narrative ("Licensefee_Ic…", "Rental…" are wrong). R3,500 payments → 5120 Consulting Fees. INV-2026-001/002/003 are cancelled. The three older `post-*.sql` scripts are marked SUPERSEDED — do not run. Post by explicit account code, never by `ILIKE` name match (the old scripts' pattern matching picked 4000 Fizzog revenue and 5800 Management Fees by mistake).
 
 ---
 
