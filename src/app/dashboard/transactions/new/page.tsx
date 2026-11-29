@@ -24,12 +24,12 @@ const ACCOUNT_TYPE_COLOR: Record<string, string> = {
 
 // Common SA transaction templates
 const TEMPLATES = [
-  { label: 'License Fee Received',  lines: [{ dr: 'Bank', cr: 'License Fee — Indaba Cares' }] },
-  { label: 'Rental Income',         lines: [{ dr: 'Bank', cr: 'Rental Income — Apartment' }] },
+  { label: 'Owner capital contribution — Maria J. Bonthuys', lines: [{ dr: 'Bank', cr: 'Owner Capital Contributions' }] },
   { label: 'App Revenue (Fizzog)',   lines: [{ dr: 'Bank', cr: 'Fizzog — App Revenue' }] },
   { label: 'Bank Charges',          lines: [{ dr: 'Bank Charges', cr: 'Bank' }] },
+  { label: 'Advertising (company card)', lines: [{ dr: 'Advertising & Marketing', cr: 'Bank' }] },
+  { label: 'Office refurbishment (company card)', lines: [{ dr: 'Office Refurbishment', cr: 'Bank' }] },
   { label: 'Accounting Fee',        lines: [{ dr: 'Accounting & Audit Fees', cr: 'Bank' }] },
-  { label: 'S7C Interest Payment',  lines: [{ dr: 'Interest Expense — S7C Loan', cr: 'Bank' }] },
 ];
 
 export default function NewTransactionPage() {

@@ -29,38 +29,6 @@ export interface Account {
   created_at: string;
 }
 
-export interface OfficialRate {
-  id: string;
-  effective_date: string;
-  rate: number;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface Section7cLoan {
-  id: string;
-  lender_name: string;
-  borrower_entity_id: string;
-  description: string;
-  principal_amount: number;
-  loan_date: string;
-  is_active: boolean;
-  notes: string | null;
-  created_at: string;
-  updated_at: string;
-  borrower?: Entity;
-}
-
-export interface Section7cPayment {
-  id: string;
-  loan_id: string;
-  payment_date: string;
-  amount: number;
-  tax_year: number;
-  notes: string | null;
-  created_at: string;
-}
-
 export interface JournalEntry {
   id: string;
   entity_id: string;
@@ -146,51 +114,6 @@ export interface AssetShareLot {
   disposal_date: string | null;
   disposal_proceeds_zar: number | null;
   created_at: string;
-}
-
-export interface TrustTrustee {
-  id: string;
-  name: string;
-  role: string;
-  is_independent: boolean;
-  is_active: boolean;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface TrustBeneficiary {
-  id: string;
-  name: string;
-  date_of_birth: string;
-  sa_resident: boolean;
-  annual_other_income: number;
-  is_active: boolean;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface TrustLifePolicy {
-  id: string;
-  policy_number: string | null;
-  insurer: string;
-  insured_person: string;
-  sum_assured_zar: number;
-  annual_premium_zar: number | null;
-  trust_owns_policy: boolean;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface TrustDistributionResolution {
-  id: string;
-  beneficiary_id: string;
-  tax_year: number;
-  resolution_date: string;
-  amount: number;
-  income_character: 'interest' | 'dividend' | 'rental' | 'capital_gain' | 'other';
-  notes: string | null;
-  created_at: string;
-  beneficiary?: TrustBeneficiary;
 }
 
 export type Database = { public: { Tables: Record<string, never> } };

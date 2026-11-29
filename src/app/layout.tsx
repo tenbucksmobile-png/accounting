@@ -6,7 +6,7 @@ const geist = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Tenbucks Accounting',
-  description: 'SA-compliant accounting — Bonthuys Family Trust & tenbucks-mobile (Pty) Ltd',
+  description: 'SA-compliant accounting — tenbucks-mobile (Pty) Ltd & Maria J. Bonthuys — Wealth Builder',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

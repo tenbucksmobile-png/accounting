@@ -27,9 +27,8 @@ function fmt(n: number | null) {
 
 // Effective CGT rates
 const CGT_RATES = {
-  company: { inclusion: 0.8, tax: 0.27, label: 'Company (27% CIT)' },
-  trust:   { inclusion: 0.8, tax: 0.45, label: 'Trust undistributed (45%)' },
-  trust_beneficiary: { inclusion: 0.4, tax: 0.39, label: 'Personal (39% marginal)' },
+  company:    { inclusion: 0.8, tax: 0.27, label: 'Company (27% CIT)' },
+  individual: { inclusion: 0.4, tax: 0.39, label: 'Personal (39% marginal)' },
 };
 
 export default async function AssetsPage() {
@@ -110,7 +109,7 @@ export default async function AssetsPage() {
           const entity = asset.entity as any;
 
           // CGT calculation (use entity type to pick rate)
-          const rateKey = entity?.type === 'company' ? 'company' : 'trust_beneficiary';
+          const rateKey = entity?.type === 'company' ? 'company' : 'individual';
           const rate = CGT_RATES[rateKey];
           const cgtIfSoldNow = gain > 0 ? gain * rate.inclusion * rate.tax : 0;
           const netProceeds = currentValue - cgtIfSoldNow;
