@@ -38,8 +38,8 @@ supabase/migrations/003_phase3_tax_engine.sql
 supabase/migrations/004_trust_phase5.sql            (historical — tables dropped by 007)
 supabase/migrations/005_structure_correction.sql
 supabase/migrations/006_refocus_tenbucks.sql
-supabase/migrations/008_loans.sql                          ← loans + loan_repayments (terms entered as data, not in repo)
 supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + Developments, drops trust/S7C tables, renames the personal entity to "Wealth Builder" (safe to re-run)
+supabase/migrations/008_loans.sql                          ← loans + loan_repayments (terms entered as data, not in repo)
 ```
 
 ### tenbucks-mobile books (Mar–Oct 2026)
