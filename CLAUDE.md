@@ -38,6 +38,7 @@ supabase/migrations/003_phase3_tax_engine.sql
 supabase/migrations/004_trust_phase5.sql            (historical — tables dropped by 007)
 supabase/migrations/005_structure_correction.sql
 supabase/migrations/006_refocus_tenbucks.sql
+supabase/migrations/008_loans.sql                          ← loans + loan_repayments (terms entered as data, not in repo)
 supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + Developments, drops trust/S7C tables, renames the personal entity to "Wealth Builder" (safe to re-run)
 ```
 
@@ -170,7 +171,7 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 | tenbucks-mobile: ledger, overview, expense claims, tax, management reports | ✅ Done |
 | tenbucks-mobile: in-app month-end close (replace generated HTML) | Next |
 | Wealth Builder — Property (Stand) tab | Next |
-| Wealth Builder — Loan to Marius tab (simple-interest schedule, repayments, interest per tax year) | Needs repayment history |
+| Wealth Builder — Loan to Marius tab (simple interest, actual/365, repayments → interest first; `src/lib/loans.ts`, migration 008) | ✅ Done |
 | Wealth Builder — Crypto tab | Needs current Binance holdings |
 | Wealth Builder — EasyEquities tab | Waiting for EasyEquities to come back online |
 | SARS year-end pack (AFS, tax computation, director's resolution) | Before Feb 2028 ITR14 deadline |

@@ -27,7 +27,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     title: 'Wealth Builder',
     items: [
       { label: 'EasyEquities',       href: '/dashboard/easyequities',       icon: LineChart, soon: true },
-      { label: 'Loan to Marius',     href: '/dashboard/loan',               icon: HandCoins, soon: true },
+      { label: 'Loan to Marius',     href: '/dashboard/loan',               icon: HandCoins },
       { label: 'Property — Stand',   href: '/dashboard/property',           icon: MapPin,    soon: true },
       { label: 'Crypto',             href: '/dashboard/crypto',             icon: Bitcoin,   soon: true },
     ],
