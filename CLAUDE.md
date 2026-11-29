@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Area | Entity in the database | What it covers |
 |---|---|---|
 | **tenbucks-mobile** | `tenbucks-mobile (Pty) Ltd` (company, IT14 / IRP6) | The app company's books: bank, expense claims, month-end closes, management reports, company tax |
-| **Maria J. Bonthuys — Wealth Builder** | `Maria J. Bonthuys — Wealth Builder` (personal, ITR12) | Maria's personal investments, each on its own tab: EasyEquities, Loan to Marius, Property — Stand, Crypto (Binance) |
+| **Wealth Builder** | `Wealth Builder` (personal, ITR12) | Maria's personal investments, each on its own tab: EasyEquities, Loan to Marius, Property — Stand, Crypto (Binance) |
 
 Maria J. Bonthuys is the sole shareholder and director of tenbucks-mobile and owns all the investments. **Keep personal details (ID numbers, loan terms, family information) out of this file — the GitHub repo is public.** They belong in Supabase.
 
@@ -38,7 +38,7 @@ supabase/migrations/003_phase3_tax_engine.sql
 supabase/migrations/004_trust_phase5.sql            (historical — tables dropped by 007)
 supabase/migrations/005_structure_correction.sql
 supabase/migrations/006_refocus_tenbucks.sql
-supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + Developments, drops trust/S7C tables, renames Maria's entity
+supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + Developments, drops trust/S7C tables, renames the personal entity to "Wealth Builder" (safe to re-run)
 ```
 
 ### tenbucks-mobile books (Mar–Oct 2026)
@@ -124,7 +124,7 @@ Password gate via `src/middleware.ts` — runs on every request, checks an HttpO
 ### Core (001–003)
 | Table | Purpose |
 |---|---|
-| `entities` | tenbucks-mobile (company) and Maria J. Bonthuys — Wealth Builder (personal). |
+| `entities` | tenbucks-mobile (company) and Wealth Builder (personal). |
 | `accounts` | Chart of accounts per entity. tenbucks-mobile key codes: 1000 Bank · 2010 Expense Claims Payable · 3000 Share Capital · 3010 Owner Capital Contributions · 3100 Retained Earnings · 5000 Bank Charges · 5050 Advertising · 5060 Software, AI & Dev Tools · 5070 Hosting & Domains · 5080 Developer Accounts & App Store Fees · 5090 Company Formation · 5410 Office Refurbishment. |
 | `journal_entries` / `journal_lines` | Double-entry journal. CHECK: debit > 0 OR credit > 0, not both. |
 | `assets`, `asset_property_details`, `asset_improvements`, `asset_share_lots` | Asset register — Maria's stand and EasyEquities. The EasyEquities lot is a placeholder until real lots are imported. |

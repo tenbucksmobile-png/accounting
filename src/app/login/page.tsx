@@ -81,7 +81,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-xs text-muted-foreground mt-4">
-          tenbucks-mobile (Pty) Ltd &amp; Maria J. Bonthuys — Wealth Builder
+          tenbucks-mobile (Pty) Ltd &amp; Wealth Builder
         </p>
       </div>
     </div>

@@ -1,5 +1,5 @@
 -- ============================================================
--- 007 — Remove the trust and Bonthuys Developments; rename Maria's entity
+-- 007 — Remove the trust and Bonthuys Developments; rename Maria's entity to "Wealth Builder"
 -- Run in Supabase SQL Editor. Safe to re-run.
 --
 -- ⚠ PERMANENT. This deletes data that cannot be recovered from the app:
@@ -17,10 +17,10 @@
 
 BEGIN;
 
--- 1. Rename Maria's entity
+-- 1. Rename Maria's entity to "Wealth Builder" (covers both earlier names)
 UPDATE entities
-SET name = 'Maria J. Bonthuys — Wealth Builder', updated_at = now()
-WHERE name = 'Maria J. Bonthuys (Personal)';
+SET name = 'Wealth Builder', updated_at = now()
+WHERE name IN ('Maria J. Bonthuys (Personal)', 'Maria J. Bonthuys — Wealth Builder');
 
 -- 2. Delete the two entities (accounts cascade). Refuse if anything was posted to them.
 DO $$

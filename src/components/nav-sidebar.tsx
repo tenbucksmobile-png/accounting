@@ -24,7 +24,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: 'Maria J. Bonthuys — Wealth Builder',
+    title: 'Wealth Builder',
     items: [
       { label: 'EasyEquities',       href: '/dashboard/easyequities',       icon: LineChart, soon: true },
       { label: 'Loan to Marius',     href: '/dashboard/loan',               icon: HandCoins, soon: true },
