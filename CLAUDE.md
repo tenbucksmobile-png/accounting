@@ -49,6 +49,7 @@ supabase/migrations/002_phase2_ledger_assets.sql
 supabase/migrations/003_phase3_tax_engine.sql
 supabase/migrations/004_trust_phase5.sql
 supabase/migrations/005_structure_correction.sql   ← run this to apply the corrected ownership structure
+supabase/migrations/006_refocus_tenbucks.sql      ← deactivates Trust + Bonthuys Developments (trust deferred)
 ```
 
 Run the accounting SQL script in **Supabase SQL Editor** (it replaces all earlier posting scripts):
@@ -242,16 +243,19 @@ Key functions used across the reports page:
 
 ---
 
-## Reports Page Architecture (`/dashboard/reports`)
+## App structure after the Nov 2026 refocus
 
-Server component (`page.tsx`) fetches all data in a single `Promise.all` and passes props to three client components:
-- `TaxYearSelector` — URL param `?year=2027` drives all calculations
-- `IrpTracker` — IRP6 P1/P2 status, payment recording, 80% safe harbour
-- `WhatIfSimulator` — interactive Fizzog revenue projection + retain vs salary comparison
+The trust was never formed (deferred until tenbucks-mobile earns revenue). Migration `006_refocus_tenbucks.sql` deactivates the Trust and Bonthuys Developments entities (data kept). The sidebar (`nav-sidebar.tsx`) has two groups:
+- **tenbucks-mobile:** Overview (`/dashboard`), Transactions, Expense Claims, Import Bank CSV, Chart of Accounts, Management Reports, Tax (`/dashboard/reports`).
+- **Maria — Investments** (all in Maria J. Bonthuys's name), separate tabs, marked *Soon* until built: EasyEquities, Loan to Marius (R250,000 @ 7% simple p.a. from Jan 2023), Property — Stand (R345,000, paid off), Crypto (Binance).
 
-**Hard-coded personal financials** in `reports/page.tsx`: `PERSONAL_SALARY = 65_000 * 12` and `RENTAL_NET = 2_200 * 12`. Update these constants directly in the file if the actual figures change.
+The old `/dashboard/trust`, `/dashboard/loans` (S7C) and `/dashboard/entities` routes still exist but are not in the menu.
 
-The reports page performs a per-asset Supabase query for `asset_property_details` inside a render loop. Acceptable for the current small asset count; batch it if assets grow significantly.
+`src/lib/tenbucks.ts` holds the shared ledger helpers (`loadCompanyLedger`, `balance`, `monthlyPL`, `expensesByAccount`). P&L figures **exclude `CLOSE-` entries**, because month-end closes zero the income/expense accounts into 3100.
+
+**Expense Claims** (`/dashboard/expense-claims`) posts claims (`EC-yyyymmdd-xxxx`: Dr expense / Cr 2010) and reimbursements (`RB-…`: Dr 2010 / Cr 1000) through the browser client. Mar–Oct 2026 entries come from `tools/gen_books.py`, and re-running that SQL deletes and reposts everything dated 1 Mar – 31 Oct 2026, so enter anything later than October in the app instead.
+
+**Tax** (`/dashboard/reports`) is tenbucks-mobile only: ITR14 computation, assessed loss brought/carried forward (s20), straight-line full-year projection, `IrpTracker` for IRP6. The what-if simulator and the hard-coded personal salary/rental figures were removed.
 
 ---
 

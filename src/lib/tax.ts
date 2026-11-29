@@ -53,7 +53,7 @@ export function taxYearLabel(year: number): string {
 export function taxYearRange(year: number): { start: string; end: string } {
   return {
     start: `${year - 1}-03-01`,
-    end:   `${year}-02-28`,
+    end:   `${year}-02-${new Date(Date.UTC(year, 2, 0)).getUTCDate()}`, // 28 or 29 (leap year)
   };
 }
 
