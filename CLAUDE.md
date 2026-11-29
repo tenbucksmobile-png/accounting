@@ -23,7 +23,7 @@ This is a **completely separate project from fizzog-mobile**. No shared code, no
 
 ```bash
 npm install
-npm run dev           # localhost:3000 — needs SITE_PASSWORD + COOKIE_SECRET in env, or every page redirects to /login
+npm run dev           # localhost:3000 — needs SITE_PASSWORD, COOKIE_SECRET and SUPABASE_SERVICE_ROLE_KEY in .env.local
 npm run build         # production build + type check (no separate lint/test step)
 vercel --prod --yes   # deploy to production
 ```
@@ -40,6 +40,7 @@ supabase/migrations/005_structure_correction.sql
 supabase/migrations/006_refocus_tenbucks.sql
 supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + Developments, drops trust/S7C tables, renames the personal entity to "Wealth Builder" (safe to re-run)
 supabase/migrations/008_loans.sql                          ← loans + loan_repayments (terms entered as data, not in repo)
+supabase/migrations/009_lock_down_rls.sql                  ← RLS deny-all for anon; run only after deploying with SUPABASE_SERVICE_ROLE_KEY
 ```
 
 ### tenbucks-mobile books (Mar–Oct 2026)
@@ -75,13 +76,14 @@ onValueChange={(v: string | null) => setState(v ?? 'fallback')}
 
 ## Architecture
 
-### Server vs. client component pattern
+### Data access — server only
 
-All dashboard `page.tsx` files are **async server components** that fetch data using `@/lib/supabase/server` (`createClient` from SSR package, uses cookies). They pass data down as props to client components.
+**The browser never talks to Supabase.** Since migration 009 the database denies the public (anon) key completely (RLS on, no policies, privileges revoked), and the app uses the **service role key** server-side only:
+- `src/lib/supabase/admin.ts` — `adminClient()`; service role, throws if imported in the browser. Env: `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) + `SUPABASE_SERVICE_ROLE_KEY` (**never** prefix it `NEXT_PUBLIC_`).
+- `src/lib/supabase/server.ts` — `createClient()` for server components; calls `connection()` so financial pages always render per request (never prerendered at build).
+- `src/app/actions.ts` — **all writes** (and the few client-side reads) as server actions. Each checks the session cookie (`assertAuthed` in `src/lib/auth.ts`), validates input, and returns `{ ok, data } | { ok: false, error }`. Add a specific, validated action for each new kind of write — never a generic "run this query" action.
 
-Interactive mutations (buttons that open dialogs, forms that write to Supabase) live in separate `'use client'` files alongside the server page — e.g. `expense-claims/claim-actions.tsx`, `assets/[id]/add-share-lot-button.tsx`. These call `@/lib/supabase/client` (browser client) directly. The only API routes are auth and `/api/reports/management` (HTML report generation).
-
-After a mutation, client components call `router.refresh()` to re-run the server component and show updated data.
+Pages are async server components that read via `createClient()` and pass props down. Dialogs and forms live in `'use client'` files beside the page and call the server actions, then `router.refresh()`.
 
 ### Navigation
 
@@ -158,7 +160,7 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 - **Live URL**: https://tenbucks-accounting.vercel.app
 - **GitHub**: https://github.com/tenbucksmobile-png/accounting — **public**
 - **Vercel project**: tenbucksmobile-8550s-projects/tenbucks-accounting (deploy with the tenbucksmobile Vercel account)
-- Env vars in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SITE_PASSWORD`, `COOKIE_SECRET`
+- Env vars in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive), `SITE_PASSWORD`, `COOKIE_SECRET`. `NEXT_PUBLIC_SUPABASE_ANON_KEY` is no longer used.
 - `git push origin master` auto-deploys via the Vercel GitHub integration
 - `statements/` (bank statements, expense-claim data) is git-ignored — never commit it
 

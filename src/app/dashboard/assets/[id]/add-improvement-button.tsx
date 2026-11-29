@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { addAssetImprovement } from '@/app/actions';
 import { Plus } from 'lucide-react';
 
 export function AddImprovementButton({ assetId }: { assetId: string }) {
@@ -20,8 +20,9 @@ export function AddImprovementButton({ assetId }: { assetId: string }) {
   const handleSave = async () => {
     if (!desc || !amount) return;
     setSaving(true);
-    await createClient().from('asset_improvements').insert({ asset_id: assetId, description: desc, amount_zar: parseFloat(amount), date });
+    const res = await addAssetImprovement({ assetId, description: desc, amount: parseFloat(amount), date });
     setSaving(false);
+    if (!res.ok) { alert(res.error); return; }
     setOpen(false);
     setDesc(''); setAmount('');
     router.refresh();

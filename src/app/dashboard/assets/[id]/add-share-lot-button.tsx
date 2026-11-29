@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { addShareLot } from '@/app/actions';
 import { Plus } from 'lucide-react';
 
 export function AddShareLotButton({ assetId }: { assetId: string }) {
@@ -33,18 +33,19 @@ export function AddShareLotButton({ assetId }: { assetId: string }) {
     if (!qty || !priceLocal) return;
     setSaving(true);
     const zarPerUnit = currency === 'ZAR' ? parseFloat(priceLocal) : parseFloat(priceLocal) * parseFloat(exchangeRate || '1');
-    await createClient().from('asset_share_lots').insert({
-      asset_id: assetId,
-      purchase_date: date,
+    const res = await addShareLot({
+      assetId,
+      date,
       quantity: parseFloat(qty),
-      cost_per_unit_zar: zarPerUnit,
+      costPerUnitZar: zarPerUnit,
       currency,
-      cost_per_unit_foreign: currency !== 'ZAR' ? parseFloat(priceLocal) : null,
-      exchange_rate_at_buy: currency !== 'ZAR' ? parseFloat(exchangeRate || '1') : 1,
-      broker_fees_zar: parseFloat(fees || '0'),
-      notes: notes || null,
+      costPerUnitForeign: currency !== 'ZAR' ? parseFloat(priceLocal) : null,
+      exchangeRate: currency !== 'ZAR' ? parseFloat(exchangeRate || '1') : 1,
+      brokerFees: parseFloat(fees || '0'),
+      notes,
     });
     setSaving(false);
+    if (!res.ok) { alert(res.error); return; }
     setOpen(false);
     setQty(''); setPriceLocal(''); setExchangeRate(''); setFees('0'); setNotes('');
     router.refresh();

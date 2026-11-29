@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { postExpenseClaim, postReimbursement } from '@/app/actions';
 import { PlusCircle, Banknote } from 'lucide-react';
 
 interface Props {
@@ -33,60 +33,16 @@ export function ClaimActions({ companyId, accounts }: Props) {
     setMode(null); setDate(today()); setSupplier(''); setDescription(''); setAmount(''); setError(null);
   };
 
-  const accountId = async (supabase: ReturnType<typeof createClient>, c: string) => {
-    const { data } = await supabase.from('accounts').select('id').eq('entity_id', companyId).eq('code', c).single();
-    return (data as { id: string } | null)?.id ?? null;
-  };
-
   const save = async () => {
     const value = Math.round(parseFloat(amount) * 100) / 100;
     if (!date || !(value > 0)) { setError('Enter a date and an amount above zero.'); return; }
     if (mode === 'claim' && !supplier.trim()) { setError('Enter the supplier.'); return; }
     setSaving(true); setError(null);
-    const supabase = createClient();
-
-    const claimsId = await accountId(supabase, '2010');
-    const otherId = await accountId(supabase, mode === 'claim' ? code : '1000');
-    if (!claimsId || !otherId) { setSaving(false); setError('Account 2010 or the selected account is missing — run the restatement SQL first.'); return; }
-
-    const stamp = date.replace(/-/g, '');
-    const isClaim = mode === 'claim';
-    const { data: entry, error: e1 } = await supabase
-      .from('journal_entries')
-      .insert({
-        entity_id: companyId,
-        entry_date: date,
-        description: isClaim
-          ? `Expense claim — ${supplier.trim()} (paid personally by M. Bonthuys)`
-          : 'Reimbursement of expense claims — M. Bonthuys',
-        reference: `${isClaim ? 'EC' : 'RB'}-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-        source: 'manual',
-        is_reconciled: false,
-      })
-      .select('id')
-      .single();
-
-    if (e1 || !entry) { setSaving(false); setError(e1?.message ?? 'Could not save the entry.'); return; }
-
-    const lineText = isClaim
-      ? `${date} ${supplier.trim()}${description.trim() ? ` — ${description.trim()}` : ''}`
-      : description.trim() || 'Reimbursement — FNB payment to M. Bonthuys';
-    const lines = isClaim
-      ? [
-          { entry_id: (entry as any).id, account_id: otherId, debit: value, credit: 0, description: lineText },
-          { entry_id: (entry as any).id, account_id: claimsId, debit: 0, credit: value, description: 'Expense claim — M. Bonthuys' },
-        ]
-      : [
-          { entry_id: (entry as any).id, account_id: claimsId, debit: value, credit: 0, description: lineText },
-          { entry_id: (entry as any).id, account_id: otherId, debit: 0, credit: value, description: 'FNB payment to M. Bonthuys' },
-        ];
-    const { error: e2 } = await supabase.from('journal_lines').insert(lines);
-    if (e2) {
-      await supabase.from('journal_entries').delete().eq('id', (entry as any).id); // keep the ledger balanced
-      setSaving(false); setError(e2.message); return;
-    }
-
+    const res = mode === 'claim'
+      ? await postExpenseClaim({ companyId, date, supplier, description, code, amount: value })
+      : await postReimbursement({ companyId, date, amount: value, note: description });
     setSaving(false);
+    if (!res.ok) { setError(res.error); return; }
     reset();
     router.refresh();
   };

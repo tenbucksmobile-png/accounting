@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { createClient } from '@/lib/supabase/client';
+import { listActiveEntities, listAccounts, createJournalEntry } from '@/app/actions';
 import Link from 'next/link';
 import { ChevronLeft, Plus, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
 
@@ -47,14 +47,12 @@ export default function NewTransactionPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const sb = createClient();
-    sb.from('entities').select('id, name').eq('is_active', true).then(({ data }) => setEntities(data ?? []));
+    listActiveEntities().then((r) => setEntities(r.ok ? r.data ?? [] : []));
   }, []);
 
   useEffect(() => {
     if (!entityId) return;
-    createClient().from('accounts').select('id,code,name,type,entity_id').eq('entity_id', entityId).eq('is_active', true).order('code')
-      .then(({ data }) => setAccounts(data ?? []));
+    listAccounts(entityId).then((r) => setAccounts(r.ok ? (r.data ?? []) as any : []));
   }, [entityId]);
 
   const filteredAccounts = entityId ? accounts.filter(a => a.entity_id === entityId) : [];
@@ -72,23 +70,14 @@ export default function NewTransactionPage() {
   const handleSave = async () => {
     if (!entityId || !description || !isBalanced) return;
     setSaving(true);
-    const supabase = createClient();
-
-    const { data: entry } = await supabase.from('journal_entries').insert({
-      entity_id: entityId, entry_date: date, description, reference: reference || null, source: 'manual',
-    }).select().single();
-
-    if (entry) {
-      await supabase.from('journal_lines').insert(
-        lines.filter(l => l.accountId && (parseFloat(l.debit) > 0 || parseFloat(l.credit) > 0)).map(l => ({
-          entry_id: entry.id, account_id: l.accountId,
-          debit: parseFloat(l.debit) || 0, credit: parseFloat(l.credit) || 0,
-          description: l.description || null,
-        }))
-      );
-    }
-
+    const res = await createJournalEntry({
+      entityId, date, description, reference: reference || null,
+      lines: lines
+        .filter(l => l.accountId && (parseFloat(l.debit) > 0 || parseFloat(l.credit) > 0))
+        .map(l => ({ accountId: l.accountId, debit: parseFloat(l.debit) || 0, credit: parseFloat(l.credit) || 0, description: l.description || null })),
+    });
     setSaving(false);
+    if (!res.ok) { alert(res.error); return; }
     router.push('/dashboard/transactions');
   };
 

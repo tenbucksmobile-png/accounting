@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { createClient } from '@/lib/supabase/client';
+import { listActiveEntities, createAsset } from '@/app/actions';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { useEffect } from 'react';
@@ -38,40 +38,29 @@ export default function NewAssetPage() {
   const [s13StartDate, setS13StartDate] = useState('');
 
   useEffect(() => {
-    createClient().from('entities').select('id, name').eq('is_active', true).then(({ data }) => setEntities(data ?? []));
+    listActiveEntities().then((r) => setEntities(r.ok ? r.data ?? [] : []));
   }, []);
 
   const handleSave = async () => {
     if (!entityId || !name || !costBase) return;
     setSaving(true);
-    const supabase = createClient();
-
-    const { data: asset } = await supabase.from('assets').insert({
-      entity_id: entityId, name, type,
-      description: description || null,
-      acquisition_date: acquisitionDate,
-      cost_base_zar: parseFloat(costBase),
-      current_value_zar: currentValue ? parseFloat(currentValue) : null,
-      current_value_date: currentValue ? acquisitionDate : null,
-      notes: notes || null,
-    }).select().single();
-
-    if (asset && type === 'property') {
-      await supabase.from('asset_property_details').insert({
-        asset_id: asset.id,
-        address: address || null,
-        erf_number: erfNumber || null,
-        property_type: propertyType as any,
-        transfer_duty_paid: parseFloat(transferDuty || '0'),
-        conveyancing_fees: parseFloat(conveyancing || '0'),
-        building_cost_zar: parseFloat(buildingCost || '0'),
-        s13_rate: parseFloat(s13Rate || '2'),
-        s13_start_date: s13StartDate || null,
-      });
-    }
-
+    const res = await createAsset({
+      entityId, name, type, description, acquisitionDate,
+      costBase: parseFloat(costBase),
+      currentValue: currentValue ? parseFloat(currentValue) : null,
+      notes,
+      property: type === 'property' ? {
+        address, erfNumber, propertyType,
+        transferDuty: parseFloat(transferDuty || '0'),
+        conveyancing: parseFloat(conveyancing || '0'),
+        buildingCost: parseFloat(buildingCost || '0'),
+        s13Rate: parseFloat(s13Rate || '2'),
+        s13StartDate: s13StartDate || null,
+      } : null,
+    });
     setSaving(false);
-    router.push(asset ? `/dashboard/assets/${asset.id}` : '/dashboard/assets');
+    if (!res.ok) { alert(res.error); return; }
+    router.push(res.data ? `/dashboard/assets/${res.data}` : '/dashboard/assets');
   };
 
   const s13Annual = buildingCost && s13Rate

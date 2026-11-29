@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { createLoan, addLoanRepayment } from '@/app/actions';
 import { Banknote, PlusCircle } from 'lucide-react';
 
 type Props =
@@ -35,17 +35,11 @@ export function LoanActions(props: Props) {
     const ratePct = parseFloat(rate);
     if (setup && !(ratePct >= 0)) { setError('Enter the interest rate.'); return; }
     setSaving(true); setError(null);
-    const supabase = createClient();
-    const { error: e } = setup
-      ? await supabase.from('loans').insert({
-          entity_id: props.entityId, borrower_name: borrower.trim() || 'Borrower', principal: value,
-          annual_rate: ratePct / 100, interest_type: 'simple', start_date: date, notes: notes.trim() || null,
-        })
-      : await supabase.from('loan_repayments').insert({
-          loan_id: props.loanId, payment_date: date, amount: value, notes: notes.trim() || null,
-        });
+    const res = props.mode === 'setup'
+      ? await createLoan({ entityId: props.entityId, borrower, principal: value, ratePct, startDate: date, notes })
+      : await addLoanRepayment({ loanId: props.loanId, date, amount: value, notes });
     setSaving(false);
-    if (e) { setError(e.message); return; }
+    if (!res.ok) { setError(res.error); return; }
     close();
     router.refresh();
   };

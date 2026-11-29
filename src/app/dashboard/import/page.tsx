@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { createClient } from '@/lib/supabase/client';
+import { listActiveEntities, listAccounts, importBankRows } from '@/app/actions';
 import Link from 'next/link';
 import { ChevronLeft, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 
@@ -59,13 +59,12 @@ export default function ImportPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    createClient().from('entities').select('id,name').eq('is_active', true).then(({ data }) => setEntities(data ?? []));
+    listActiveEntities().then((r) => setEntities(r.ok ? r.data ?? [] : []));
   }, []);
 
   useEffect(() => {
     if (!entityId) return;
-    createClient().from('accounts').select('id,code,name,type').eq('entity_id', entityId).eq('is_active', true).order('code')
-      .then(({ data }) => setAccounts(data ?? []));
+    listAccounts(entityId).then((r) => setAccounts(r.ok ? (r.data ?? []) as any : []));
   }, [entityId]);
 
   const bankAccounts = accounts.filter(a => a.name.toLowerCase().includes('bank'));
@@ -94,24 +93,13 @@ export default function ImportPage() {
   const handleImport = async () => {
     if (!validRows.length || !entityId || !bankAccountId) return;
     setImporting(true);
-    const supabase = createClient();
-
-    for (const row of validRows) {
-      const { data: entry } = await supabase.from('journal_entries').insert({
-        entity_id: entityId, entry_date: row.date, description: row.description,
-        reference: row.reference || null, source: 'import',
-      }).select().single();
-
-      if (entry) {
-        const isIncome = row.amount > 0;
-        await supabase.from('journal_lines').insert([
-          { entry_id: entry.id, account_id: bankAccountId, debit: isIncome ? row.amount : 0, credit: isIncome ? 0 : Math.abs(row.amount) },
-          { entry_id: entry.id, account_id: row.accountId, debit: isIncome ? 0 : Math.abs(row.amount), credit: isIncome ? row.amount : 0 },
-        ]);
-      }
-    }
-
+    const res = await importBankRows({
+      entityId,
+      bankAccountId,
+      rows: validRows.map((r) => ({ date: r.date, description: r.description, reference: r.reference || null, amount: r.amount, accountId: r.accountId })),
+    });
     setImporting(false);
+    if (!res.ok) { alert(res.error); return; }
     setDone(true);
     setTimeout(() => router.push('/dashboard/transactions'), 1500);
   };

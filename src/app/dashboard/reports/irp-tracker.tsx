@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { recordProvisionalPayment } from '@/app/actions';
 import { Calculator, AlertTriangle, CheckCircle } from 'lucide-react';
 import { fmtZAR } from '@/lib/tax';
 
@@ -53,12 +53,11 @@ export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYea
   const handleSave = async () => {
     if (!editPeriod) return;
     setSaving(true);
-    await createClient().from('provisional_tax').update({
-      amount_paid: parseFloat(amount) || 0,
-      payment_date: payDate,
-      estimated_tax: annualisedTax,
-    }).eq('id', editPeriod.id);
+    const res = await recordProvisionalPayment({
+      periodId: editPeriod.id, amount: parseFloat(amount) || 0, paymentDate: payDate, estimatedTax: annualisedTax,
+    });
     setSaving(false);
+    if (!res.ok) { alert(res.error); return; }
     setEditPeriod(null);
     router.refresh();
   };

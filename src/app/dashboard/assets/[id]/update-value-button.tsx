@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { updateAssetValue } from '@/app/actions';
 
 export function UpdateValueButton({ assetId, currentValue }: { assetId: string; currentValue: number | null }) {
   const [open, setOpen] = useState(false);
@@ -17,8 +17,9 @@ export function UpdateValueButton({ assetId, currentValue }: { assetId: string; 
   const handleSave = async () => {
     if (!value) return;
     setSaving(true);
-    await createClient().from('assets').update({ current_value_zar: parseFloat(value), current_value_date: date, updated_at: new Date().toISOString() }).eq('id', assetId);
+    const res = await updateAssetValue({ assetId, value: parseFloat(value), date });
     setSaving(false);
+    if (!res.ok) { alert(res.error); return; }
     setOpen(false);
     router.refresh();
   };

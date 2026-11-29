@@ -1,22 +1,11 @@
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+// Server components read through the service-role client. Every dashboard route is behind
+// the password middleware, and the database itself denies the public (anon) key entirely.
+import { connection } from 'next/server';
+import { adminClient } from './admin';
 
 export async function createClient() {
-  const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll(); },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            );
-          } catch {}
-        },
-      },
-    },
-  );
+  // Opt the calling page into per-request rendering: financial data must never be
+  // prerendered into static HTML at build time.
+  await connection();
+  return adminClient();
 }
