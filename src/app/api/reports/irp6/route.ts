@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { loadCompanyLedger, companyTax, monthLabel } from '@/lib/tenbucks';
 import { taxYearRange } from '@/lib/tax';
+import { basicAmount, penaltyTest, dueDates } from '@/lib/provisional';
+import { ensureProvisionalRows, loadAssessments } from '@/lib/provisional-db';
 
 // IRP6 provisional tax working paper for tenbucks-mobile — printable HTML.
 // GET /api/reports/irp6?year=2027&period=1   (behind the password middleware)
@@ -13,12 +15,6 @@ const longDate = (s: string) =>
   new Date(`${s}T00:00:00Z`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-/** Last day of the 6th month of the year of assessment (31 Aug for a Mar–Feb year). */
-function p1Cutoff(start: string) {
-  const y = +start.slice(0, 4), m = +start.slice(5, 7); // 1-based month
-  const last = new Date(Date.UTC(y, m - 1 + 6, 0));    // day 0 of month+6 = last day of month+5
-  return last.toISOString().slice(0, 10);
-}
 
 const CSS = `
 *{margin:0;padding:0;box-sizing:border-box}
@@ -60,6 +56,8 @@ export async function GET(req: NextRequest) {
   if (!company) return NextResponse.json({ error: 'Company not found' }, { status: 404 });
 
   const { start, end } = taxYearRange(year);
+  await ensureProvisionalRows(supabase, company.id, year);
+  const { rows: assessments } = await loadAssessments(supabase, company.id);
   const [{ data: rate }, { data: prov }, { data: adj }] = await Promise.all([
     supabase.from('tax_rates').select('flat_rate').eq('tax_year', year).eq('entity_type', 'company').maybeSingle(),
     supabase.from('provisional_tax').select('*').eq('entity_id', company.id).eq('tax_year', year),
@@ -68,7 +66,7 @@ export async function GET(req: NextRequest) {
   const cit = Number((rate as any)?.flat_rate ?? 0.27);
   const adjustments = (adj ?? []).reduce((s: number, a: any) => s + Number(a.amount ?? 0), 0);
 
-  const cutoff = period === 1 ? p1Cutoff(start) : end;
+  const cutoff = period === 1 ? dueDates(year)[1] : end;
   const tx = companyTax(entries, start, end, cit, adjustments, cutoff);
   const row = (prov ?? []).find((p: any) => p.period === period) as any;
   const p1 = (prov ?? []).find((p: any) => p.period === 1) as any;
@@ -79,6 +77,8 @@ export async function GET(req: NextRequest) {
   const payable = period === 1 ? estimatedTax * 0.5 : Math.max(0, estimatedTax - p1Paid);
   const today = new Date().toISOString().slice(0, 10);
   const nil = estimatedTaxable === 0;
+  const basic = basicAmount(assessments, year, period as 1 | 2);
+  const penalty = penaltyTest(tx.projectedTaxable, estimatedTaxable, basic.amount);
 
   const monthRows = tx.months.map((m) => `
     <tr><td>${monthLabel(m.month)}</td><td class="n">${money(m.income)}</td><td class="n">${money(m.expenses)}</td><td class="n">${money(m.net)}</td></tr>`).join('');
@@ -134,7 +134,9 @@ ${nil ? `<div class="note"><p><strong>Nil return.</strong> The company expects a
 <div class="section">
   <div class="st">Basic amount and penalties</div>
   <table><tbody>
-    <tr><td>Basic amount (taxable income of the latest assessment)</td><td class="n">${year === 2027 ? 'R 0.00 — first year of assessment' : '<span class="fill">&nbsp;</span>'}</td></tr>
+    <tr><td>Basic amount — ${esc(basic.explanation)}</td><td class="n">${zar(basic.amount)}</td></tr>
+    ${period === 2 ? `<tr><td>Underestimation penalty test — ${esc(penalty.rule)}</td><td class="n">${penalty.ok ? 'Met' : 'At risk'}</td></tr>
+    <tr><td colspan="2" style="font-size:11px;color:#666">${esc(penalty.detail)}</td></tr>` : ''}
     <tr><td>Status in the app</td><td class="n">${row?.submitted_date ? `Submitted ${longDate(row.submitted_date)}${row.submission_reference ? ` · ref ${esc(row.submission_reference)}` : ''}` : `Not yet recorded as submitted (due ${row ? longDate(row.due_date) : '—'})`}</td></tr>
   </tbody></table>
 </div>

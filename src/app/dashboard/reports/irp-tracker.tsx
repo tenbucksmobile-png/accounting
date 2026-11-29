@@ -19,7 +19,9 @@ interface Period {
 
 interface Props {
   p1: Period | null; p2: Period | null;
-  annualisedTax: number; totalPaid: number; safe80pct: boolean;
+  annualisedTax: number; totalPaid: number;
+  penalty: { ok: boolean; rule: string; detail: string };
+  basic: Record<1 | 2, { amount: number; explanation: string }>;
   taxYear: number; companyId: string; p2TargetAmount: number; estimatedTaxable: number;
 }
 
@@ -28,7 +30,7 @@ type Status = 'missing' | 'submitted' | 'payment-due' | 'overdue' | 'pending';
 const today = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' });
 
-export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYear, p2TargetAmount, estimatedTaxable }: Props) {
+export function IrpTracker({ p1, p2, annualisedTax, totalPaid, penalty, basic, taxYear, p2TargetAmount, estimatedTaxable }: Props) {
   const [edit, setEdit] = useState<Period | null>(null);
   const [submitted, setSubmitted] = useState(today());
   const [reference, setReference] = useState('');
@@ -85,8 +87,8 @@ export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYea
               <Calculator className="h-4 w-4 text-primary" />
               <CardTitle className="text-base">IRP6 — Provisional Tax (Tax Year {taxYear - 1}/{String(taxYear).slice(2)})</CardTitle>
             </div>
-            <Badge variant={safe80pct ? 'default' : 'destructive'} className="text-xs">
-              {annualisedTax === 0 ? 'Nil — no tax expected' : safe80pct ? '✓ Safe harbour met (≥80%)' : '⚠ Safe harbour at risk'}
+            <Badge variant={penalty.ok ? 'default' : 'destructive'} className="text-xs">
+              {annualisedTax === 0 ? 'Nil — no tax expected' : penalty.ok ? '✓ No underestimation penalty' : '⚠ Underestimation penalty risk'}
             </Badge>
           </div>
         </CardHeader>
@@ -129,6 +131,10 @@ export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYea
                   <div className="space-y-1 text-sm mb-3">
                     <div className="flex justify-between"><span className="text-muted-foreground">Due date</span>
                       <span className="font-medium">{period ? fmtDate(period.due_date) : '—'}</span></div>
+                    <div className="flex justify-between gap-3"><span className="text-muted-foreground">Basic amount</span>
+                      <span className="font-medium text-right" title={basic[num as 1 | 2].explanation}>
+                        {fmtZAR(basic[num as 1 | 2].amount)} <span className="block text-[10px] text-muted-foreground font-normal">{basic[num as 1 | 2].explanation}</span>
+                      </span></div>
                     <div className="flex justify-between"><span className="text-muted-foreground">Payment due with return</span>
                       <span className="font-bold text-amber-700">{fmtZAR(recommendedFor(num))}</span></div>
                     <div className="flex justify-between"><span className="text-muted-foreground">Submitted</span>
@@ -159,7 +165,7 @@ export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYea
           <div className="mt-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
             <strong>IRP6 rules:</strong> P1 is due 6 months into the year of assessment (31 Aug), P2 at year end (end Feb).
             Both must be <strong>submitted</strong> even when no tax is payable — file a nil estimate for a loss year.
-            For tax years with tax payable, P1 + P2 must reach 80% of the final tax to avoid the underestimation penalty.
+            <br /><strong>Penalty test ({penalty.rule}):</strong> {penalty.detail}
           </div>
         </CardContent>
       </Card>

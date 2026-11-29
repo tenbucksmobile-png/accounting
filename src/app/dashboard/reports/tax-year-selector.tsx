@@ -2,10 +2,10 @@
 import { useRouter, usePathname } from 'next/navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export function TaxYearSelector({ currentYear }: { currentYear: number }) {
+export function TaxYearSelector({ currentYear, years: yearList }: { currentYear: number; years?: number[] }) {
   const router = useRouter();
   const pathname = usePathname();
-  const years = [2025, 2026, 2027, 2028];
+  const years = yearList && yearList.length ? yearList : [currentYear];
 
   return (
     <Select

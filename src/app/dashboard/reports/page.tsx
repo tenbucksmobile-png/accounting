@@ -3,9 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { taxYearRange, currentTaxYear, fmtZAR } from '@/lib/tax';
 import { loadCompanyLedger, companyTax } from '@/lib/tenbucks';
+import { basicAmount, penaltyTest, selectableTaxYears } from '@/lib/provisional';
+import { ensureProvisionalRows, loadAssessments } from '@/lib/provisional-db';
 import { IrpTracker } from './irp-tracker';
 import { TaxYearSelector } from './tax-year-selector';
-
+import { AssessmentCard } from './assessment-card';
 
 export default async function TaxPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const params = await searchParams;
@@ -15,6 +17,9 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
   const supabase = await createClient();
   const { company, entries } = await loadCompanyLedger(supabase);
   if (!company) return <div className="p-8 text-sm text-muted-foreground">Company not found.</div>;
+
+  await ensureProvisionalRows(supabase, company.id, taxYear);
+  const { rows: assessments, ready: assessmentsReady } = await loadAssessments(supabase, company.id);
 
   const [{ data: rate }, { data: provTax }, { data: adjustments }] = await Promise.all([
     supabase.from('tax_rates').select('flat_rate').eq('tax_year', taxYear).eq('entity_type', 'company').maybeSingle(),
@@ -34,8 +39,14 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
   const p1 = (provTax ?? []).find((p: any) => p.period === 1) as any ?? null;
   const p2 = (provTax ?? []).find((p: any) => p.period === 2) as any ?? null;
   const totalPaid = Number(p1?.amount_paid ?? 0) + Number(p2?.amount_paid ?? 0);
-  const safe80pct = totalPaid >= projectedTax * 0.8;
   const p2TargetAmount = Math.max(0, projectedTax - Number(p1?.amount_paid ?? 0));
+  const estimatedTaxable = Math.max(0, projectedTaxable);
+
+  // Basic amount per period + underestimation penalty test on the P2 estimate
+  const basic = { 1: basicAmount(assessments, taxYear, 1), 2: basicAmount(assessments, taxYear, 2) };
+  const p2Estimate = p2?.submitted_date ? Number(p2.estimated_taxable_income ?? 0) : estimatedTaxable;
+  const penalty = penaltyTest(projectedTaxable, p2Estimate, basic[2].amount);
+  const thisYearAssessment = assessments.find((a) => a.tax_year === taxYear) ?? null;
 
   const row = (label: string, value: number, opts: { bold?: boolean; neg?: boolean; muted?: boolean } = {}) => (
     <div className={`flex justify-between py-1.5 text-sm ${opts.bold ? 'font-semibold border-t mt-1 pt-2' : ''} ${opts.muted ? 'text-muted-foreground' : ''}`}>
@@ -50,11 +61,11 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
         <div>
           <h1 className="text-2xl font-bold">Tax — tenbucks-mobile (Pty) Ltd</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            ITR14 company return · year of assessment 1 Mar {taxYear - 1} – 28 Feb {taxYear}
+            ITR14 company return · year of assessment 1 Mar {taxYear - 1} – {end}
             {lastEntry && <> · books to {lastEntry.entry_date}</>}
           </p>
         </div>
-        <TaxYearSelector currentYear={taxYear} />
+        <TaxYearSelector currentYear={taxYear} years={selectableTaxYears(currentTaxYear())} />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 mb-6">
@@ -100,11 +111,20 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
         p2={p2}
         annualisedTax={projectedTax}
         totalPaid={totalPaid}
-        safe80pct={safe80pct}
+        penalty={penalty}
+        basic={{ 1: { amount: basic[1].amount, explanation: basic[1].explanation }, 2: { amount: basic[2].amount, explanation: basic[2].explanation } }}
         taxYear={taxYear}
         companyId={company.id}
         p2TargetAmount={p2TargetAmount}
-        estimatedTaxable={Math.max(0, projectedTaxable)}
+        estimatedTaxable={estimatedTaxable}
+      />
+
+      <AssessmentCard
+        entityId={company.id}
+        taxYear={taxYear}
+        ready={assessmentsReady}
+        assessment={thisYearAssessment}
+        books={{ taxable, taxPayable }}
       />
 
       <Card className="mt-6 bg-muted/30">

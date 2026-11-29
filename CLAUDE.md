@@ -42,6 +42,7 @@ supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + 
 supabase/migrations/008_loans.sql                          ← loans + loan_repayments (terms entered as data, not in repo)
 supabase/migrations/009_lock_down_rls.sql                  ← RLS deny-all for anon; run only after deploying with SUPABASE_SERVICE_ROLE_KEY
 supabase/migrations/010_provisional_tax_submission.sql     ← provisional_tax.submitted_date + submission_reference; removes pre-incorporation 2025/26 rows
+supabase/migrations/011_tax_assessments.sql                ← SARS ITR14 assessments per year (feeds the IRP6 basic amount)
 ```
 
 ### tenbucks-mobile books (Mar–Oct 2026)
@@ -147,7 +148,10 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 
 - **SA tax year**: 1 March – end of February. "Tax year 2027" = 1 Mar 2026 – 28 Feb 2027.
 - **CIT**: 27% flat on company taxable income. Assessed losses carry forward (s20) while the company keeps trading.
-- **IRP6**: a company is a provisional taxpayer even with a loss — P1 (6 months in) and P2 (year-end) must be submitted, with nil estimates if no tax is due. Safe harbour: P1 + P2 ≥ 80% of actual tax.
+- **IRP6**: a company is a provisional taxpayer even with a loss — P1 (end of month 6, 31 Aug) and P2 (year end) must be submitted, with nil estimates if no tax is due.
+  - **Basic amount**: taxable income per the latest preceding assessment issued ≥14 days before the IRP6 due date; +8% per year if that assessment is more than one year old; nil if none or an assessed loss.
+  - **Underestimation penalty test** (on the P2 estimate of taxable income): actual ≤ R1m → estimate ≥ 90% of actual **or** ≥ basic amount; actual > R1m → estimate ≥ 80% of actual.
+  - All of this lives in `src/lib/provisional.ts` (`dueDates`, `basicAmount`, `penaltyTest`, `selectableTaxYears`); `src/lib/provisional-db.ts` creates each year's P1/P2 rows on demand (`ensureProvisionalRows`) and loads assessments.
 - **CGT inclusion**: 40% individual, 80% company. Annual exclusion R40,000 for individuals.
 - **Interest income** (e.g. Maria's loan to Marius) is taxable in the lender's ITR12, after the annual interest exemption.
 - **Donations tax**: 20% above the R100,000 annual exemption per donor.
@@ -183,4 +187,5 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 | Wealth Builder — EasyEquities tab | Waiting for EasyEquities to come back online |
 | Security: server-only data access, RLS deny-all for anon (migration 009) | ✅ Done |
 | IRP6 2026/27: P1 (due 31 Aug 2026, overdue) and P2 (due 28 Feb 2027) — nil returns, submitted by the director on eFiling | Pending |
+| Provisional tax for future years: rows created per year, dynamic year list, basic amount from recorded assessments, R1m/90%/80% penalty test | ✅ Done |
 | SARS year-end pack (AFS, tax computation, director's resolution) | Before Feb 2028 ITR14 deadline |

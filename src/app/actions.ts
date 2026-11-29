@@ -215,6 +215,31 @@ export async function recordProvisionalReturn(input: {
   });
 }
 
+export async function recordTaxAssessment(input: {
+  entityId: string; taxYear: number; assessedTaxableIncome: number; normalTax?: number | null;
+  assessmentDate: string; reference?: string; notes?: string;
+}) {
+  return run(async () => {
+    const year = Number(input.taxYear);
+    if (!Number.isInteger(year) || year < 2020 || year > 2100) throw new Error('Invalid tax year');
+    const income = Math.round(Number(input.assessedTaxableIncome) * 100) / 100;
+    if (!Number.isFinite(income)) throw new Error('Assessed taxable income: enter a number (negative for a loss)');
+    const { error } = await adminClient().from('tax_assessments').upsert({
+      entity_id: id(input.entityId, 'entity'),
+      tax_year: year,
+      assessed_taxable_income: income,
+      normal_tax: input.normalTax == null || String(input.normalTax) === '' ? null : money(input.normalTax, 'Normal tax', { allowZero: true }),
+      assessment_date: date(input.assessmentDate, 'Assessment date'),
+      reference: text(input.reference, 100),
+      notes: text(input.notes),
+    }, { onConflict: 'entity_id,tax_year' });
+    if (error) {
+      if (/tax_assessments/.test(error.message)) throw new Error('Run supabase/migrations/011_tax_assessments.sql first');
+      throw error;
+    }
+  });
+}
+
 // ── Wealth Builder: loans ──────────────────────────────────────────────
 
 export async function createLoan(input: {
