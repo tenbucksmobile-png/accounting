@@ -41,6 +41,7 @@ supabase/migrations/006_refocus_tenbucks.sql
 supabase/migrations/007_remove_trust_and_developments.sql   ← deletes Trust + Developments, drops trust/S7C tables, renames the personal entity to "Wealth Builder" (safe to re-run)
 supabase/migrations/008_loans.sql                          ← loans + loan_repayments (terms entered as data, not in repo)
 supabase/migrations/009_lock_down_rls.sql                  ← RLS deny-all for anon; run only after deploying with SUPABASE_SERVICE_ROLE_KEY
+supabase/migrations/010_provisional_tax_submission.sql     ← provisional_tax.submitted_date + submission_reference; removes pre-incorporation 2025/26 rows
 ```
 
 ### tenbucks-mobile books (Mar–Oct 2026)
@@ -99,13 +100,14 @@ Pages are async server components that read via `createClient()` and pass props 
 | `/dashboard/import` | Bank CSV import (FNB/ABSA/Nedbank/Standard Bank) |
 | `/dashboard/accounts` | Chart of accounts |
 | `/dashboard/management-reports` | IFRS income statement, balance sheet, cash flow (HTML via `/api/reports/management`) |
-| `/dashboard/reports` | Tax — tenbucks-mobile only: ITR14 computation, s20 assessed loss, full-year projection, IRP6 tracker |
+| `/dashboard/reports` | Tax — tenbucks-mobile only: ITR14 computation, s20 assessed loss, full-year projection, IRP6 tracker (records **submission** separately from payment, so nil returns show as done) |
+| `/api/reports/irp6?year=2027&period=1` | Printable IRP6 working paper from the ledger: P1 uses books to the end of month 6 (31 Aug), P2 the books to date; nil estimate when a loss is projected; director sign-off block |
 | `/dashboard/assets` | Asset register (property, shares, CGT base cost) — to be split into the Wealth Builder tabs |
 | `/dashboard/entities` | Entity list (not in the menu) |
 
 ### Ledger helpers (`src/lib/tenbucks.ts`)
 
-`loadCompanyLedger`, `balance`, `monthlyPL`, `expensesByAccount`, `CLAIM_ACCOUNTS`. P&L figures **exclude `CLOSE-` entries**, because month-end closes zero income/expense accounts into 3100 Retained Earnings.
+`loadCompanyLedger`, `balance`, `monthlyPL`, `expensesByAccount`, `CLAIM_ACCOUNTS`, and `companyTax(entries, start, end, cit, adjustments, cutoff?)` — the single source for the ITR14 computation and straight-line projection used by both the Tax page and the IRP6 working paper. P&L figures **exclude `CLOSE-` entries**, because month-end closes zero income/expense accounts into 3100 Retained Earnings.
 
 ### Type system
 

@@ -2,11 +2,10 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { taxYearRange, currentTaxYear, fmtZAR } from '@/lib/tax';
-import { loadCompanyLedger, monthlyPL, isClose } from '@/lib/tenbucks';
+import { loadCompanyLedger, companyTax } from '@/lib/tenbucks';
 import { IrpTracker } from './irp-tracker';
 import { TaxYearSelector } from './tax-year-selector';
 
-const DAY = 86_400_000;
 
 export default async function TaxPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const params = await searchParams;
@@ -24,41 +23,13 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
   ]);
   const cit = Number((rate as any)?.flat_rate ?? 0.27);
 
-  // ── Accounting result for the year (closing entries excluded) ─────────
-  const months = monthlyPL(entries, start, end);
-  const revenue = months.reduce((s, m) => s + m.income, 0);
-  const expenses = months.reduce((s, m) => s + m.expenses, 0);
-  const accountingResult = revenue - expenses;
   const adjTotal = (adjustments ?? []).reduce((s: number, a: any) => s + Number(a.amount ?? 0), 0);
-
-  // ── Assessed loss brought forward = cumulative tax result of earlier years ─
-  let priorResult = 0;
-  for (const e of entries) {
-    if (isClose(e) || e.entry_date >= start) continue;
-    for (const l of e.lines) {
-      if (l.type === 'income') priorResult += l.credit - l.debit;
-      if (l.type === 'expense') priorResult -= l.debit - l.credit;
-    }
-  }
-  const lossBroughtForward = Math.max(0, -priorResult);
-
-  const taxableBeforeLoss = accountingResult + adjTotal;
-  const taxable = taxableBeforeLoss - lossBroughtForward;
-  const taxPayable = Math.max(0, taxable) * cit;
-  const lossCarriedForward = Math.max(0, -taxable);
-
-  // ── Full-year projection for IRP6 ─────────────────────────────────────
-  const yearStart = new Date(`${start}T00:00:00`);
-  const yearEnd = new Date(`${end}T00:00:00`);
-  const firstEntry = entries.find((e) => e.entry_date >= start && e.entry_date <= end && !isClose(e));
-  const tradingStart = firstEntry && new Date(`${firstEntry.entry_date}T00:00:00`) > yearStart
-    ? new Date(`${firstEntry.entry_date}T00:00:00`) : yearStart;
-  const lastEntry = [...entries].reverse().find((e) => e.entry_date >= start && e.entry_date <= end && !isClose(e));
-  const asAt = lastEntry ? new Date(`${lastEntry.entry_date}T00:00:00`) : yearStart;
-  const elapsed = Math.max(1, Math.round((asAt.getTime() - tradingStart.getTime()) / DAY) + 1);
-  const totalDays = Math.round((yearEnd.getTime() - tradingStart.getTime()) / DAY) + 1;
-  const projectedTaxable = (taxableBeforeLoss / elapsed) * totalDays - lossBroughtForward;
-  const projectedTax = Math.max(0, projectedTaxable) * cit;
+  const tx = companyTax(entries, start, end, cit, adjTotal);
+  const {
+    revenue, expenses, accountingResult, lossBroughtForward, taxable, taxPayable, lossCarriedForward,
+    projectedTaxable, projectedTax,
+  } = tx;
+  const lastEntry = tx.booksTo ? { entry_date: tx.booksTo } : null;
 
   const p1 = (provTax ?? []).find((p: any) => p.period === 1) as any ?? null;
   const p2 = (provTax ?? []).find((p: any) => p.period === 2) as any ?? null;
@@ -117,7 +88,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
                 : <Badge className="bg-amber-100 text-amber-700 border-amber-300">Provisional tax payable</Badge>}
             </div>
             <p className="text-xs text-muted-foreground mt-3">
-              Straight-line projection from {firstEntry && firstEntry.entry_date > start ? firstEntry.entry_date : start} to {end}. A company is a provisional
+              Straight-line projection from {tx.tradingStart} to {end}. A company is a provisional
               taxpayer even with a loss: IRP6 returns must still be <strong>submitted</strong> on eFiling (with a nil estimate).
             </p>
           </CardContent>
@@ -133,6 +104,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
         taxYear={taxYear}
         companyId={company.id}
         p2TargetAmount={p2TargetAmount}
+        estimatedTaxable={Math.max(0, projectedTaxable)}
       />
 
       <Card className="mt-6 bg-muted/30">

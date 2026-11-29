@@ -7,63 +7,74 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { recordProvisionalPayment } from '@/app/actions';
-import { Calculator, AlertTriangle, CheckCircle } from 'lucide-react';
+import { recordProvisionalReturn } from '@/app/actions';
+import { Calculator, AlertTriangle, CheckCircle, FileText } from 'lucide-react';
 import { fmtZAR } from '@/lib/tax';
 
-interface Period { id: string; period: number; due_date: string; amount_paid: number; estimated_tax: number | null; notes: string | null }
+interface Period {
+  id: string; period: number; due_date: string; amount_paid: number; payment_date: string | null;
+  estimated_tax: number | null; estimated_taxable_income: number | null;
+  submitted_date?: string | null; submission_reference?: string | null; notes: string | null;
+}
 
 interface Props {
   p1: Period | null; p2: Period | null;
   annualisedTax: number; totalPaid: number; safe80pct: boolean;
-  taxYear: number; companyId: string; p2TargetAmount: number;
+  taxYear: number; companyId: string; p2TargetAmount: number; estimatedTaxable: number;
 }
 
-export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYear, companyId, p2TargetAmount }: Props) {
-  const [editPeriod, setEditPeriod] = useState<Period | null>(null);
-  const [amount, setAmount] = useState('');
-  const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
+type Status = 'missing' | 'submitted' | 'payment-due' | 'overdue' | 'pending';
+
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' });
+
+export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYear, p2TargetAmount, estimatedTaxable }: Props) {
+  const [edit, setEdit] = useState<Period | null>(null);
+  const [submitted, setSubmitted] = useState(today());
+  const [reference, setReference] = useState('');
+  const [paid, setPaid] = useState('0');
+  const [payDate, setPayDate] = useState(today());
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-
-  const today = new Date();
-
-  const periodStatus = (p: Period | null) => {
-    if (!p) return 'missing';
-    const due = new Date(p.due_date);
-    if ((p.amount_paid ?? 0) > 0) return 'paid';
-    if (due < today) return 'overdue';
-    return 'pending';
-  };
-
-  const p1Status = periodStatus(p1);
-  const p2Status = periodStatus(p2);
-
-  const StatusIcon = ({ status }: { status: string }) =>
-    status === 'paid' ? <CheckCircle className="h-4 w-4 text-green-500" /> :
-    status === 'overdue' ? <AlertTriangle className="h-4 w-4 text-red-500" /> :
-    <Calculator className="h-4 w-4 text-amber-500" />;
-
-  const openEdit = (p: Period) => {
-    setEditPeriod(p);
-    setAmount((p.amount_paid ?? 0) > 0 ? String(p.amount_paid) : '');
-    setPayDate(new Date().toISOString().slice(0, 10));
-  };
-
-  const handleSave = async () => {
-    if (!editPeriod) return;
-    setSaving(true);
-    const res = await recordProvisionalPayment({
-      periodId: editPeriod.id, amount: parseFloat(amount) || 0, paymentDate: payDate, estimatedTax: annualisedTax,
-    });
-    setSaving(false);
-    if (!res.ok) { alert(res.error); return; }
-    setEditPeriod(null);
-    router.refresh();
-  };
 
   const p1Recommended = annualisedTax * 0.5;
   const p2Recommended = p2TargetAmount;
+  const recommendedFor = (n: number) => (n === 1 ? p1Recommended : p2Recommended);
+
+  const status = (p: Period | null): Status => {
+    if (!p) return 'missing';
+    const due = recommendedFor(p.period);
+    if (p.submitted_date) return Number(p.amount_paid ?? 0) + 0.005 >= due ? 'submitted' : 'payment-due';
+    return p.due_date < today() ? 'overdue' : 'pending';
+  };
+
+  const LABEL: Record<Status, string> = {
+    missing: 'Not set up', submitted: 'Submitted', 'payment-due': 'Submitted — payment due', overdue: 'Overdue', pending: 'Pending',
+  };
+
+  const open = (p: Period) => {
+    setEdit(p);
+    setSubmitted(p.submitted_date ?? today());
+    setReference(p.submission_reference ?? '');
+    setPaid(String(Number(p.amount_paid ?? 0) || Math.round(recommendedFor(p.period) * 100) / 100));
+    setPayDate(p.payment_date ?? today());
+    setError(null);
+  };
+
+  const save = async () => {
+    if (!edit) return;
+    setSaving(true); setError(null);
+    const amount = parseFloat(paid) || 0;
+    const res = await recordProvisionalReturn({
+      periodId: edit.id, submittedDate: submitted, reference,
+      estimatedTaxable, estimatedTax: annualisedTax, amountPaid: amount, paymentDate: amount > 0 ? payDate : null,
+    });
+    setSaving(false);
+    if (!res.ok) { setError(res.error); return; }
+    setEdit(null);
+    router.refresh();
+  };
 
   return (
     <>
@@ -72,92 +83,107 @@ export function IrpTracker({ p1, p2, annualisedTax, totalPaid, safe80pct, taxYea
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Calculator className="h-4 w-4 text-primary" />
-              <CardTitle className="text-base">IRP6 — Provisional Tax Tracker (Tax Year {taxYear - 1}/{String(taxYear).slice(2)})</CardTitle>
+              <CardTitle className="text-base">IRP6 — Provisional Tax (Tax Year {taxYear - 1}/{String(taxYear).slice(2)})</CardTitle>
             </div>
             <Badge variant={safe80pct ? 'default' : 'destructive'} className="text-xs">
-              {safe80pct ? '✓ Safe harbour met (≥80%)' : '⚠ Safe harbour at risk'}
+              {annualisedTax === 0 ? 'Nil — no tax expected' : safe80pct ? '✓ Safe harbour met (≥80%)' : '⚠ Safe harbour at risk'}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-3 gap-4 mb-5">
             <div className="rounded-lg bg-muted/40 p-3">
-              <p className="text-xs text-muted-foreground mb-1">Projected annual CIT</p>
+              <p className="text-xs text-muted-foreground mb-1">Projected company tax</p>
               <p className="text-xl font-bold">{fmtZAR(annualisedTax)}</p>
+            </div>
+            <div className="rounded-lg bg-muted/40 p-3">
+              <p className="text-xs text-muted-foreground mb-1">Estimated taxable income for IRP6</p>
+              <p className="text-xl font-bold">{fmtZAR(estimatedTaxable)}</p>
             </div>
             <div className="rounded-lg bg-green-50 p-3">
               <p className="text-xs text-muted-foreground mb-1">Total paid to date</p>
               <p className="text-xl font-bold text-green-700">{fmtZAR(totalPaid)}</p>
             </div>
-            <div className={`rounded-lg p-3 ${safe80pct ? 'bg-green-50' : 'bg-red-50'}`}>
-              <p className="text-xs text-muted-foreground mb-1">80% safe harbour requires</p>
-              <p className="text-xl font-bold">{fmtZAR(annualisedTax * 0.8)}</p>
-              <p className="text-xs text-muted-foreground">{safe80pct ? 'Met ✓' : `Still need ${fmtZAR(annualisedTax * 0.8 - totalPaid)}`}</p>
-            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            {[
-              { period: p1, num: 1, status: p1Status, recommended: p1Recommended, label: 'P1' },
-              { period: p2, num: 2, status: p2Status, recommended: p2Recommended, label: 'P2' },
-            ].map(({ period, num, status, recommended, label }) => (
-              <div key={num} className={`border rounded-lg p-4 ${status === 'overdue' ? 'border-red-300 bg-red-50/30' : status === 'paid' ? 'border-green-300 bg-green-50/30' : 'border-amber-200 bg-amber-50/20'}`}>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <StatusIcon status={status} />
-                    <span className="font-semibold">{label} — Period {num}</span>
+            {[p1, p2].map((period, i) => {
+              const num = i + 1;
+              const st = status(period);
+              const tone = st === 'overdue' ? 'border-red-300 bg-red-50/30'
+                : st === 'submitted' ? 'border-green-300 bg-green-50/30'
+                : 'border-amber-200 bg-amber-50/20';
+              return (
+                <div key={num} className={`border rounded-lg p-4 ${tone}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      {st === 'submitted' ? <CheckCircle className="h-4 w-4 text-green-500" />
+                        : st === 'overdue' ? <AlertTriangle className="h-4 w-4 text-red-500" />
+                        : <Calculator className="h-4 w-4 text-amber-500" />}
+                      <span className="font-semibold">P{num} — Period {num}</span>
+                    </div>
+                    <Badge variant={st === 'submitted' ? 'default' : st === 'overdue' ? 'destructive' : 'outline'} className="text-xs">
+                      {LABEL[st]}
+                    </Badge>
                   </div>
-                  <Badge variant={status === 'paid' ? 'default' : status === 'overdue' ? 'destructive' : 'outline'} className="text-xs capitalize">
-                    {status}
-                  </Badge>
+                  <div className="space-y-1 text-sm mb-3">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Due date</span>
+                      <span className="font-medium">{period ? fmtDate(period.due_date) : '—'}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Payment due with return</span>
+                      <span className="font-bold text-amber-700">{fmtZAR(recommendedFor(num))}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Submitted</span>
+                      <span className="font-medium">{period?.submitted_date ? fmtDate(period.submitted_date) : '—'}</span></div>
+                    {period?.submission_reference && (
+                      <div className="flex justify-between"><span className="text-muted-foreground">SARS reference</span>
+                        <span className="font-medium">{period.submission_reference}</span></div>
+                    )}
+                    <div className="flex justify-between"><span className="text-muted-foreground">Amount paid</span>
+                      <span className="font-medium">{fmtZAR(Number(period?.amount_paid ?? 0))}</span></div>
+                  </div>
+                  {period && (
+                    <div className="flex gap-4">
+                      <button onClick={() => open(period)} className="text-xs text-primary hover:underline">
+                        {period.submitted_date ? 'Update submission →' : 'Record submission →'}
+                      </button>
+                      <a href={`/api/reports/irp6?year=${taxYear}&period=${num}`} target="_blank" rel="noreferrer"
+                        className="text-xs text-primary hover:underline inline-flex items-center gap-1">
+                        <FileText className="h-3 w-3" /> Working paper
+                      </a>
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-1 text-sm mb-3">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Due date</span>
-                    <span className="font-medium">{period ? new Date(period.due_date).toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Recommended payment</span>
-                    <span className="font-bold text-amber-700">{fmtZAR(recommended)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Amount paid</span>
-                    <span className={`font-bold ${(period?.amount_paid ?? 0) > 0 ? 'text-green-700' : 'text-muted-foreground'}`}>
-                      {fmtZAR(period?.amount_paid ?? 0)}
-                    </span>
-                  </div>
-                </div>
-                {period && (
-                  <button onClick={() => openEdit(period)} className="text-xs text-primary hover:underline">
-                    {(period.amount_paid ?? 0) > 0 ? 'Update payment →' : 'Record payment →'}
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="mt-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
-            <strong>IRP6 rules:</strong> P1 must be paid by 31 Aug (50% of estimated annual tax). P2 by 28 Feb (year end).
-            Total P1+P2 must be ≥80% of actual annual tax assessed to avoid a 20% underpayment penalty.
-            No penalty if paying at least the basic amount (last year's assessed tax).
+            <strong>IRP6 rules:</strong> P1 is due 6 months into the year of assessment (31 Aug), P2 at year end (end Feb).
+            Both must be <strong>submitted</strong> even when no tax is payable — file a nil estimate for a loss year.
+            For tax years with tax payable, P1 + P2 must reach 80% of the final tax to avoid the underestimation penalty.
           </div>
         </CardContent>
       </Card>
 
-      <Dialog open={!!editPeriod} onOpenChange={(o) => !o && setEditPeriod(null)}>
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Record P{editPeriod?.period} Payment</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Record P{edit?.period} submission</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div className="p-3 bg-muted/30 rounded text-sm">
-              <p>Recommended: <strong>{fmtZAR(editPeriod?.period === 1 ? p1Recommended : p2Recommended)}</strong></p>
-              <p className="text-xs text-muted-foreground mt-1">Pay to SARS via eFiling. Ref: company tax reference number.</p>
+            <div className="p-3 bg-muted/30 rounded text-sm space-y-1">
+              <p>Estimated taxable income on the return: <strong>{fmtZAR(estimatedTaxable)}</strong></p>
+              <p>Tax payable with this return: <strong>{fmtZAR(edit ? recommendedFor(edit.period) : 0)}</strong></p>
+              <p className="text-xs text-muted-foreground">Submit on SARS eFiling → Returns → Provisional Tax (IRP6), then record it here.</p>
             </div>
-            <div><Label>Amount Paid (ZAR)</Label><Input type="number" value={amount} onChange={e => setAmount(e.target.value)} className="mt-1" placeholder={String(Math.round(editPeriod?.period === 1 ? p1Recommended : p2Recommended))} /></div>
-            <div><Label>Payment Date</Label><Input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className="mt-1" /></div>
+            <div><Label>Date submitted on eFiling</Label><Input type="date" value={submitted} onChange={(e) => setSubmitted(e.target.value)} className="mt-1" /></div>
+            <div><Label>SARS / eFiling reference (optional)</Label><Input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-1" placeholder="From the submission acknowledgement" /></div>
+            <div><Label>Amount paid (ZAR) — 0 for a nil return</Label><Input type="number" step="0.01" min="0" value={paid} onChange={(e) => setPaid(e.target.value)} className="mt-1" /></div>
+            {parseFloat(paid) > 0 && (
+              <div><Label>Payment date</Label><Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} className="mt-1" /></div>
+            )}
+            {error && <p className="text-sm text-red-600">{error}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditPeriod(null)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || !amount}>{saving ? 'Saving…' : 'Record Payment'}</Button>
+            <Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button>
+            <Button onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

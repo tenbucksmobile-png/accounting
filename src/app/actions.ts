@@ -187,14 +187,31 @@ export async function postReimbursement(input: { companyId: string; date: string
 
 // ── Provisional tax ────────────────────────────────────────────────────
 
-export async function recordProvisionalPayment(input: { periodId: string; amount: number; paymentDate: string; estimatedTax: number }) {
+export async function recordProvisionalReturn(input: {
+  periodId: string;
+  submittedDate: string;          // date the IRP6 was submitted on eFiling
+  reference?: string;             // SARS / eFiling reference
+  estimatedTaxable: number;       // taxable income estimate on the return (0 for a loss)
+  estimatedTax: number;
+  amountPaid: number;             // 0 for a nil return
+  paymentDate?: string | null;
+}) {
   return run(async () => {
+    const paid = money(input.amountPaid, 'Amount paid', { allowZero: true });
     const { error } = await adminClient().from('provisional_tax').update({
-      amount_paid: money(input.amount, 'Amount', { allowZero: true }),
-      payment_date: date(input.paymentDate, 'Payment date'),
+      submitted_date: date(input.submittedDate, 'Submission date'),
+      submission_reference: text(input.reference, 100),
+      estimated_taxable_income: money(input.estimatedTaxable, 'Estimated taxable income', { allowZero: true }),
       estimated_tax: money(input.estimatedTax, 'Estimated tax', { allowZero: true }),
+      amount_paid: paid,
+      payment_date: paid > 0 ? date(input.paymentDate, 'Payment date') : null,
     }).eq('id', id(input.periodId, 'period'));
-    if (error) throw error;
+    if (error) {
+      if (/submitted_date|submission_reference/.test(error.message)) {
+        throw new Error('Run supabase/migrations/010_provisional_tax_submission.sql first');
+      }
+      throw error;
+    }
   });
 }
 

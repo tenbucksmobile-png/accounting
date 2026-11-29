@@ -122,3 +122,67 @@ export function expensesByAccount(entries: LedgerEntry[], from: string, to: stri
 
 export const monthLabel = (ym: string) =>
   new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' });
+
+// ── Company tax computation + straight-line full-year projection ──────────
+const DAY_MS = 86_400_000;
+const utc = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+
+export interface CompanyTaxResult {
+  start: string; end: string; cutoff: string;
+  tradingStart: string; booksTo: string | null;
+  revenue: number; expenses: number; accountingResult: number; adjustments: number;
+  lossBroughtForward: number; taxableBeforeLoss: number; taxable: number; taxPayable: number;
+  lossCarriedForward: number;
+  elapsedDays: number; totalDays: number;
+  projectedTaxableBeforeLoss: number; projectedTaxable: number; projectedTax: number;
+  months: ReturnType<typeof monthlyPL>;
+}
+
+/**
+ * ITR14-style computation for a tax year using ledger entries up to `cutoff`
+ * (defaults to the year end). Closing entries are excluded.
+ */
+export function companyTax(
+  entries: LedgerEntry[], start: string, end: string, cit: number, adjustments = 0, cutoff?: string,
+): CompanyTaxResult {
+  const upTo = cutoff && cutoff < end ? cutoff : end;
+  const months = monthlyPL(entries, start, upTo);
+  const revenue = months.reduce((s, m) => s + m.income, 0);
+  const expenses = months.reduce((s, m) => s + m.expenses, 0);
+  const accountingResult = revenue - expenses;
+
+  let prior = 0;
+  for (const e of entries) {
+    if (isClose(e) || e.entry_date >= start) continue;
+    for (const l of e.lines) {
+      if (l.type === 'income') prior += l.credit - l.debit;
+      if (l.type === 'expense') prior -= l.debit - l.credit;
+    }
+  }
+  const lossBroughtForward = Math.max(0, -prior);
+  const taxableBeforeLoss = accountingResult + adjustments;
+  const taxable = taxableBeforeLoss - lossBroughtForward;
+
+  const inYear = entries.filter((e) => !isClose(e) && e.entry_date >= start && e.entry_date <= upTo);
+  const first = inYear[0]?.entry_date ?? null;
+  const last = inYear.at(-1)?.entry_date ?? null;
+  const tradingStart = first && first > start ? first : start;
+  const booksTo = last;
+  const asAt = last ?? tradingStart;
+  const elapsedDays = Math.max(1, Math.round((utc(asAt) - utc(tradingStart)) / DAY_MS) + 1);
+  const totalDays = Math.round((utc(end) - utc(tradingStart)) / DAY_MS) + 1;
+  const projectedTaxableBeforeLoss = (taxableBeforeLoss / elapsedDays) * totalDays;
+  const projectedTaxable = projectedTaxableBeforeLoss - lossBroughtForward;
+
+  return {
+    start, end, cutoff: upTo, tradingStart, booksTo,
+    revenue, expenses, accountingResult, adjustments,
+    lossBroughtForward, taxableBeforeLoss, taxable,
+    taxPayable: Math.max(0, taxable) * cit,
+    lossCarriedForward: Math.max(0, -taxable),
+    elapsedDays, totalDays,
+    projectedTaxableBeforeLoss, projectedTaxable,
+    projectedTax: Math.max(0, projectedTaxable) * cit,
+    months,
+  };
+}
