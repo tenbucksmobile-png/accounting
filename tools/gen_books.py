@@ -1,5 +1,5 @@
-"""Single source of truth for tenbucks-mobile books 13 Mar – 31 Oct 2026.
-Emits Accounts/post-restated-mar-oct-2026.sql and Accounts/Month-End-Close-*-2026.html.
+"""Single source of truth for tenbucks-mobile books 13 Mar – 30 Nov 2026.
+Emits Accounts/post-restated-mar-nov-2026.sql and Accounts/Month-End-Close-*-2026.html.
 Usage: python -I gen_books.py <repo_root>
 """
 import csv, os, re, sys, json
@@ -40,7 +40,8 @@ def cat(supplier):
     return "5060"  # Anthropic, Expo, Replicate, HeyGen, Kling, ElevenLabs
 
 MONTHS = [("03", "March", 31), ("04", "April", 30), ("05", "May", 31), ("06", "June", 30),
-          ("07", "July", 31), ("08", "August", 31), ("09", "September", 30), ("10", "October", 31)]
+          ("07", "July", 31), ("08", "August", 31), ("09", "September", 30), ("10", "October", 31),
+          ("11", "November", 30)]
 FNB = {  # statement no, period, opening, closing
     "03": (1, "13 March – 31 March 2026", D("0"), D("20.61")),
     "04": (2, "31 March – 30 April 2026", D("20.61"), D("14771.61")),
@@ -50,7 +51,9 @@ FNB = {  # statement no, period, opening, closing
     "08": (6, "31 July – 31 August 2026", D("37270.66"), D("43514.36")),
     "09": (7, "31 August – 30 September 2026", D("43514.36"), D("49760.36")),
     "10": (8, "30 September – 31 October 2026", D("49760.36"), D("50759.26")),
+    "11": (9, "31 October – 30 November 2026", D("50759.26"), D("43165.96")),
 }
+LAST_DAY = "2026-11-30"
 
 # ── Journal entries: (date, ref, description, [(code, dr, cr, line desc)]) ────
 E = []
@@ -70,7 +73,7 @@ bank_in("2026-05-23", "EQ-2026-03A", "Owner capital contribution 3 — part 1 of
 bank_in("2026-05-25", "EQ-2026-03B", "Owner capital contribution 3 — part 2 of 2", 4800, "Deposit R4,800 (bank narrative mislabelled)")
 for d, n, narr in [("2026-06-25", 4, "Deposit R9,800 (bank narrative mislabelled)"), ("2026-07-25", 5, "Deposit R9,800 (bank narrative mislabelled)"),
                    ("2026-08-25", 6, "Deposit R9,800 (bank narrative mislabelled)"), ("2026-09-25", 7, "FNB App Payment From Equity"),
-                   ("2026-10-26", 8, "FNB OB Pmt Equity")]:
+                   ("2026-10-26", 8, "FNB OB Pmt Equity"), ("2026-11-25", 9, "FNB App Payment From Equity")]:
     bank_in(d, f"EQ-2026-{n:02d}", f"Owner capital contribution {n} — R9,800 (Maria J. Bonthuys)", 9800, narr)
 
 # Expense claims (paid personally by M. Bonthuys on the company's behalf)
@@ -92,10 +95,12 @@ for key, name, last in MONTHS:
     E.append((f"2026-{key}-{last}", f"EC-2026-{key}", f"Expense claim — costs paid personally by M. Bonthuys ({name} 2026)", lines))
 
 # Reimbursements of expense claims (R3,500 payments)
-for d, n, narr in [("2026-05-28", 1, "FNB App Payment To Consultingfees May26"), ("2026-07-02", 2, "FNB App Payment To Consulting June26"),
+REIMB = [("2026-05-28", 1, "FNB App Payment To Consultingfees May26"), ("2026-07-02", 2, "FNB App Payment To Consulting June26"),
                    ("2026-07-27", 3, "FNB App Payment To Consulting July26"), ("2026-08-28", 4, "FNB App Payment To Consultingfees July"),
-                   ("2026-09-28", 5, "FNB App Payment To Consultingfees Sep26"), ("2026-10-27", 6, "FNB App Payment To Consultingfees Oct26")]:
-    je(d, f"RB-2026-{n:02d}", f"Reimbursement of expense claims — M. Bonthuys ({n} of 6)",
+                   ("2026-09-28", 5, "FNB App Payment To Consultingfees Sep26"), ("2026-10-27", 6, "FNB App Payment To Consultingfees Oct26"),
+         ("2026-11-27", 7, "FNB App Payment To Consultingfees Nov26")]
+for d, n, narr in REIMB:
+    je(d, f"RB-2026-{n:02d}", f"Reimbursement of expense claims — M. Bonthuys ({n} of {len(REIMB)})",
        [("2010", 3500, 0, "Reimbursement — bank ref says 'consulting' (mislabelled)"), ("1000", 0, 3500, narr)])
 
 # Company-card and bank items (FNB statement)
@@ -108,8 +113,15 @@ je("2026-10-21", "REF-2026-10", "Office refurbishment — materials (company car
    [("5410", 2636.00, 0, "Builders Warehouse Erasmus Park — 16 Oct"), ("5410", 393.00, 0, "Builders Warehouse Erasmus Park — 17 Oct"),
     ("5410", 897.00, 0, "Leroy Merlin Fourways — 16 Oct"), ("5410", 1305.10, 0, "Chamberlain Waterkloof — 17 Oct"),
     ("1000", 0, 5231.10, "Card purchases — office refurbishment")])
+je("2026-11-17", "REF-2026-11", "Office refurbishment — materials (company card 5585)",
+   [("5410", 4404.20, 0, "Builders Warehouse Erasmus Park — 01 Nov"), ("5410", 652.00, 0, "Builders Warehouse Erasmus Park — 04 Nov"),
+    ("5410", 952.90, 0, "F H Chamberlain — 06 Nov"), ("5410", 363.20, 0, "Builders Warehouse Erasmus Park — 10 Nov"),
+    ("5410", 536.00, 0, "Builders Warehouse Erasmus Park — 14 Nov"), ("5410", 1902.00, 0, "CTM Menlyn — 14 Nov"),
+    ("1000", 0, 8810.30, "Card purchases — office refurbishment")])
+je("2026-11-27", "REF-2026-11L", "Office refurbishment — labour (paid from company account)",
+   [("5410", 5000.00, 0, "Refurbishment labour"), ("1000", 0, 5000.00, "FNB App Payment To Labour_Refurb")])
 for key, name, last in MONTHS:
-    fee = {"03": 29.39, "04": 49, "05": 54, "06": 49, "07": 125.03, "08": 56.30, "09": 54, "10": 70}[key]
+    fee = {"03": 29.39, "04": 49, "05": 54, "06": 49, "07": 125.03, "08": 56.30, "09": 54, "10": 70, "11": 83}[key]
     je(f"2026-{key}-{last}", f"BF-2026-{key}", f"Bank service fees — {name} 2026", [("5000", fee, 0, "Statement service fees"), ("1000", 0, fee, "Bank deduction")])
 
 # Month-end closes + optional reclass of over-reimbursement
@@ -151,9 +163,9 @@ BEGIN
   SELECT id INTO co FROM entities WHERE name = 'tenbucks-mobile (Pty) Ltd';
   IF co IS NULL THEN RAISE EXCEPTION 'Entity tenbucks-mobile (Pty) Ltd not found'; END IF;
 
-  DELETE FROM journal_entries WHERE entity_id = co AND entry_date BETWEEN '2026-03-01' AND '2026-10-31';
+  DELETE FROM journal_entries WHERE entity_id = co AND entry_date BETWEEN '2026-03-01' AND '%s';
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
-  RAISE NOTICE 'Removed % existing journal entries (Mar–Oct 2026)', v_deleted;
+  RAISE NOTICE 'Removed % existing journal entries (Mar–Nov 2026)', v_deleted;
 
   INSERT INTO accounts (entity_id, code, name, type, category, normal_balance)
   SELECT co, x.code, x.name, x.type, x.category, x.nb FROM (VALUES""")
@@ -161,6 +173,7 @@ sql.append(",\n".join(f"    ('{c}', '{q(n)}', '{t}', '{g}', '{nb}')" for c, n, t
 sql.append("""  ) AS x(code, name, type, category, nb)
   WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.entity_id = co AND a.code = x.code);
 """)
+sql[1] = sql[1].replace("%s", LAST_DAY)
 cur = None
 for date, ref, desc, L in E:
     if date[:7] != cur:
@@ -170,14 +183,15 @@ for date, ref, desc, L in E:
 sql.append("""
   SELECT COALESCE(SUM(jl.debit),0) - COALESCE(SUM(jl.credit),0) INTO v_bank
   FROM journal_lines jl JOIN journal_entries je ON je.id = jl.entry_id JOIN accounts a ON a.id = jl.account_id
-  WHERE je.entity_id = co AND a.code = '1000' AND je.entry_date <= '2026-10-31';
-  IF v_bank <> 50759.26 THEN
-    RAISE EXCEPTION 'Bank does not reconcile: ledger R% vs FNB R50,759.26 — rolled back', v_bank;
+  WHERE je.entity_id = co AND a.code = '1000' AND je.entry_date <= '@LAST';
+  IF v_bank <> @BANK THEN
+    RAISE EXCEPTION 'Bank does not reconcile: ledger R% vs FNB R@FBANK — rolled back', v_bank;
   END IF;
-  RAISE NOTICE '✓ Bank reconciles to FNB 31 Oct 2026: R50,759.26 (%s entries posted)';
+  RAISE NOTICE '✓ Bank reconciles to FNB 30 Nov 2026: R@FBANK (%s entries posted)';
 END $$;
-""".replace("%s entries", f"{len(E)} entries"))
-open(os.path.join(ACC, "post-restated-mar-oct-2026.sql"), "w", encoding="utf8", newline="\n").write("\n".join(sql))
+""".replace("%s entries", f"{len(E)} entries").replace("@LAST", LAST_DAY)
+   .replace("@FBANK", f"{FNB[MONTHS[-1][0]][3]:,.2f}").replace("@BANK", str(FNB[MONTHS[-1][0]][3])))
+open(os.path.join(ACC, "post-restated-mar-nov-2026.sql"), "w", encoding="utf8", newline="\n").write("\n".join(sql))
 
 # ── HTML month-end closes ─────────────────────────────────────────────────
 style = re.search(r"<style>(.*?)</style>", open(os.path.join(ACC, "Month-End-Close-May-2026.html"), encoding="utf8").read(), re.S).group(1)
@@ -231,9 +245,10 @@ for key, name, last in MONTHS:
     if eq_in: recon.append(("Add: owner equity received", f(eq_in)))
     if reimb_total: recon.append(("Less: reimbursement of expense claims — M. Bonthuys", neg(reimb_total)))
     for c, v in exp.items():
-        if c in ("5000", "5050") or (c == "5410" and key == "10"):
-            amt = v if c != "5410" else D("5231.10")
-            recon.append((f"Less: {ACCOUNTS[c].lower()}{' (company card)' if c == '5410' else ''}", neg(amt)))
+        ref_bank = sum(l[2] for e in month_entries if e[1].startswith("REF-") for l in e[3] if l[0] == "1000")
+        if c in ("5000", "5050") or (c == "5410" and ref_bank):
+            amt = v if c != "5410" else ref_bank
+            recon.append((f"Less: {ACCOUNTS[c].lower()}{' (paid from company account)' if c == '5410' else ''}", neg(amt)))
     recon_rows = "\n".join(f'<tr><td colspan="2">{a}</td><td>{b}</td></tr>' for a, b in recon)
     ytd_rows = "\n".join(f'<tr><td>{n} 2026</td><td class="num">{f(c)}</td><td class="num" style="color:#991b1b;">{f(x)}</td><td class="num loss">{neg(x)}</td></tr>' for n, c, x in ytd)
     ytd_c = sum(r[1] for r in ytd); ytd_x = sum(r[2] for r in ytd)

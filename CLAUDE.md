@@ -45,9 +45,11 @@ supabase/migrations/010_provisional_tax_submission.sql     ← provisional_tax.s
 supabase/migrations/011_tax_assessments.sql                ← SARS ITR14 assessments per year (feeds the IRP6 basic amount)
 ```
 
-### tenbucks-mobile books (Mar–Oct 2026)
+### tenbucks-mobile books (Mar–Nov 2026)
 
-`Accounts/post-restated-mar-oct-2026.sql` is **generated** by `tools/gen_books.py` (with `tools/sql_header.sql`) from the FNB statements and `statements/marius-expense-claims-draft.csv` (git-ignored, private). The generator also writes the eight `Accounts/Month-End-Close-*-2026.html` files and asserts that bank = FNB at every month-end and the trial balance balances. Regenerate with `python tools/gen_books.py .` — never hand-edit the SQL. Re-running the SQL **deletes and reposts every tenbucks-mobile entry dated 1 Mar – 31 Oct 2026**; record anything after October in the app.
+`Accounts/post-restated-mar-nov-2026.sql` is **generated** by `tools/gen_books.py` (with `tools/sql_header.sql`) from the FNB statements and `statements/marius-expense-claims-draft.csv` (git-ignored, private). The generator also writes the `Accounts/Month-End-Close-*-2026.html` files (March–November) and asserts that bank = FNB at every month-end and the trial balance balances. Regenerate with `python tools/gen_books.py .` — never hand-edit the SQL. Re-running the SQL **deletes and reposts every tenbucks-mobile entry dated 1 Mar – 30 Nov 2026**; record anything after November in the app.
+
+To add a month: append that month's claims to the CSV (receipts are in the bonti27 mailbox, label "tenbucks"), then in `gen_books.py` add the month to `MONTHS`, its FNB statement to `FNB` (and `LAST_DAY`), and the bank items (EQ-, RB-, REF-, fees). November 2026 was posted to the live database through the service-role REST API (the same entries the script contains).
 
 **Accounting treatment (owner decisions, 29 Nov 2026):**
 - Every R9,800 payment into tenbucks-mobile is an **owner capital contribution by Maria (3010)**, not revenue — the bank narratives ("Licensefee_Ic…", "Rental…") are wrong. INV-2026-001/002/003 are cancelled.
@@ -122,7 +124,7 @@ Password gate via `src/middleware.ts` — runs on every request, checks an HttpO
 
 `Accounts/` contains documents and SQL scripts — **not** application code:
 - Month-end closes: `Month-End-Close-{Month}-2026.html` (generated) — open in Chrome → Print → Save as PDF
-- `post-restated-mar-oct-2026.sql` (generated) — the current posting script
+- `post-restated-mar-nov-2026.sql` (generated) — the current posting script
 - `INV-2026-00x-*.html` — cancelled invoices, kept for the record
 
 ---
@@ -171,6 +173,7 @@ The trust tables (`trust_*`) and Section 7C tables (`section7c_*`, `official_rat
 - Env vars in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive), `SITE_PASSWORD`, `COOKIE_SECRET`. `NEXT_PUBLIC_SUPABASE_ANON_KEY` is no longer used.
 - **The Vercel ↔ GitHub integration is disconnected** (found Nov 2026: production was a 180-day-old build despite pushes). `git push` only saves code; deploy with `vercel --prod --yes` while logged in to the **tenbucksmobile** Vercel account (`vercel whoami` → `tenbucksmobile-8550`). Reconnect under Vercel → Settings → Git to restore auto-deploy.
 - After deploying, check `/dashboard` and `/dashboard/loan` return `307 → /login` when signed out.
+- **Supabase keep-alive:** a Vercel cron (`vercel.json`, daily 06:00 UTC, free on Hobby) calls `/api/keepalive`, which runs one tiny query so the free-tier project is never idle for 7 days and paused. The route is exempt from the password gate and returns only `{ ok }`; if the `CRON_SECRET` env var is set, it also requires `Authorization: Bearer <CRON_SECRET>` (Vercel sends it automatically). It only takes effect once deployed, and it can't wake a project that's already paused.
 - `statements/` (bank statements, expense-claim data) is git-ignored — never commit it
 
 ---

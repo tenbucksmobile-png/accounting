@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- tenbucks-mobile (Pty) Ltd — RESTATED BOOKS, 13 March – 31 October 2026
--- FNB Gold Business 63201256533 · statements 1–8
+-- tenbucks-mobile (Pty) Ltd — RESTATED BOOKS, 13 March – 30 November 2026
+-- FNB Gold Business 63201256533 · statements 1–9
 -- GENERATED — do not hand-edit. Source data: FNB statements + expense claims
 -- (statements/marius-expense-claims-draft.csv). Prepared 29 Nov 2026.
 --
@@ -12,13 +12,13 @@
 --     Expense Claims Payable (monthly claim EC-2026-MM; pre-incorporation costs from
 --     26 Feb 2026 adopted on incorporation in March, s11A)
 --   • R3,500 payments to M. Bonthuys → Dr 2010 (reimbursement, NOT consulting fees)
---   • Company card: Facebook ads → 5050; refurbishment materials → 5410
+--   • Company card: Facebook ads → 5050; refurbishment materials and labour → 5410
 --   • Statement service fees       → 5000 Bank Charges
 --   USD items without card-SMS ZAR are at an estimated R17.65/USD — replace with
 --   M. Bonthuys card-statement amounts when available.
 --
--- Deletes all tenbucks-mobile journal entries dated 1 Mar – 31 Oct 2026 and reposts.
--- Safe to re-run. Rolls back unless ledger bank = FNB R50,759.26.
+-- Deletes all tenbucks-mobile journal entries dated 1 Mar – 30 Nov 2026 and reposts.
+-- Safe to re-run. Rolls back unless ledger bank = FNB R43,165.96 (30 Nov 2026).
 -- Run in Supabase SQL Editor.
 -- ═══════════════════════════════════════════════════════════════════════════
 

@@ -23,8 +23,8 @@ async function expectedToken(): Promise<string> {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Always allow the login page and auth API through
-  if (pathname.startsWith('/login') || pathname.startsWith('/api/auth')) {
+  // Always allow the login page, auth API and the Supabase keep-alive ping through
+  if (pathname.startsWith('/login') || pathname.startsWith('/api/auth') || pathname === '/api/keepalive') {
     return NextResponse.next();
   }
 
