@@ -1,19 +1,19 @@
-// Daily ping so the free-tier Supabase project never sits idle long enough to be paused
-// (it pauses after ~7 days without activity). Called by the Vercel cron in vercel.json.
-// Returns only ok/error — never data. If CRON_SECRET is set (Vercel sends it as a Bearer
-// token on cron calls), any other caller is refused.
+// Vercel cron target, four times a day (see vercel.json). Reads real tables so the free-tier
+// Supabase project registers activity and isn't paused between month-ends; one query a day
+// still drew a low-activity warning. Deliberately needs no secret: a mismatched CRON_SECRET
+// would make every run fail unnoticed. Returns only ok / not ok — never data.
 import { adminClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
-    return new Response('Unauthorized', { status: 401 });
-  }
-  const { error } = await adminClient().from('entities').select('id').limit(1);
-  if (error) {
-    console.error('[keepalive] Supabase query failed:', error.message);
+const TABLES = ['entities', 'accounts', 'journal_entries'] as const;
+
+export async function GET() {
+  const db = adminClient();
+  const results = await Promise.all(TABLES.map(t => db.from(t).select('id').limit(1)));
+  const failed = results.filter(r => r.error);
+  if (failed.length > 0) {
+    console.error('[keepalive] Supabase query failed:', failed.map(r => r.error?.message));
     return Response.json({ ok: false }, { status: 502 });
   }
   return Response.json({ ok: true, at: new Date().toISOString() });
